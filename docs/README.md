@@ -9,6 +9,7 @@ the [completed checklist](sprint-1-checklist.md) points to actual final evidence
 
 ## Development and later sprints
 
+- [Sprint 3 kickoff plan](sprint-3-plan.md) for team assignments, the work breakdown and the implementation timeline.
 - [Sprint 3 handoff](sprint-3-handoff.md) for the delivered baseline and where to start the next story.
 - [Sprint 2 submission index](submissions/sprint-2.md) for the team's artifacts, verification and publication status.
 - [Sprint 2 prototypes](../prototypes/sprint-2/README.md), [diagrams](diagrams/sprint-2) and [verification logs](logs/sprint-2).

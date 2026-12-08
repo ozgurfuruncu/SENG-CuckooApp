@@ -1,8 +1,8 @@
 # Cuckoo handoff for Sprint 3
 
 Sprint 2 has been submitted. This handoff records the baseline on 28 November
-2026. Use the assigned GitHub issue and current team decisions to establish
-Sprint 3 scope and ownership.
+2026. Start with the [Sprint 3 kickoff plan](sprint-3-plan.md) for scope,
+assignments and timeline. Use the assigned GitHub issue for each slice.
 
 ## Delivered baseline
 
@@ -31,8 +31,8 @@ Sprint 3 scope and ownership.
 1. Fetch and compare `origin/main` and `origin/develop`. At handoff, `main`
    was at `e713829` and `develop` was its ancestor at `8d6b84f`. Both had the
    same application and API files. `main` had the later submission and artifact
-   layout. Use the [branch process](branch-process.md) to sync the reviewed
-   documentation into `develop` for Sprint 3 feature work.
+   layout. Use `sprint-3` for kickoff and sprint work. Follow the
+   [branch process](branch-process.md) when integrating into protected branches.
 2. Use the [canonical backlog](product-backlog.md), [issue index](issue-index.md)
    and [team RACI](team-raci.md) to find the assigned story, its acceptance
    criteria, responsible owner and reviewer. The Sprint 2 refinement offers
