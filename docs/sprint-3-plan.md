@@ -1,6 +1,6 @@
 # Cuckoo Sprint 3 plan
 
-**SENG 321 · Team 5 · 8 December 2026 · Kickoff plan for team confirmation**
+**SENG 321 · Team 5 · Sprint 3 kickoff plan**
 
 Sprint 3 delivers the first working Cuckoo MVP, automated GitHub Actions CI and
 unit tests with at least 50% code coverage. The proposed MVP demonstrates one
@@ -34,7 +34,7 @@ Aslı confirms capacity and any changes with the team at kickoff.
 | Team member | First task | Sprint responsibility |
 | --- | --- | --- |
 | Elif Nur Akbaş (`elfn0909`) | Review the US-01 acceptance criteria and agree with Jumanah where the `403` is demonstrated. | Confirm scope, refine existing issues and accept the two-role demo. |
-| Aslı Arıkoğlu (`asliarikoglu`) | Confirm the course deadline, availability and story owners with the team. | Maintain the schedule and decisions, track dependencies and assemble the submission index. |
+| Aslı Arıkoğlu (`asliarikoglu`) | Confirm availability and story owners, and plan backward from the submission deadline on the 14th. | Maintain the schedule and decisions, track dependencies and assemble the submission index. |
 | Emmanuel Alabi (`anyx05`) | Lead the US-01 contract review and prepare the first backend increment once the decisions are recorded. | Own FastAPI, OpenAPI and Alembic changes. Coordinate the backend slices and their review. |
 | Özgür Furuncuoğlu (`ozgurfuruncu`) | Map the Turkish signup and sign-in screens to the three US-01 operations and identify UI decisions. | Connect reviewed API slices to both role journeys and handle loading, validation and error states. |
 | Jumanah Almodaen (`j7766n`) | Review the US-01 test matrix, especially role denial, duplicate registration and invalid credentials. | Own acceptance-to-test mapping, unit coverage evidence and the live demo check. |
@@ -44,7 +44,7 @@ Aslı confirms capacity and any changes with the team at kickoff.
 
 | WBS | Work package and owner | Depends on | Review evidence or exit condition |
 | --- | --- | --- | --- |
-| 1.1 | Kickoff and scope confirmation · Aslı with Elif | Sprint 3 handoff | Confirm scope, capacity, dates, owners and reviewers under the existing stories. |
+| 1.1 | Kickoff and scope confirmation · Aslı with Elif | Sprint 3 handoff | Confirm scope, capacity, owners and reviewers under the existing stories. |
 | 1.2 | Story and OpenAPI review · Elif and Emmanuel with Jumanah and Özgür | 1.1 for commitments. Review can start at kickoff. | Accepted story criteria and test plan per slice. Start with [US-01](specs/US-01-identity.md). Review storage, evidence access, retention and revision rules early. |
 | 2.1 | Identity and profile · Emmanuel and Özgür · US-01/02 | Approved criteria for each story | Two accounts can register, sign in and retrieve their profiles. US-02 adds self-declared profile editing. Verify the migration, invalid credentials and duplicate-account behavior. |
 | 2.2 | Task posting and discovery · Emmanuel and Özgür · US-03/04 | Identity from 2.1 | Employer posts a bounded task, task taker finds it and wrong-role creation returns `403` without writing a task. |
@@ -62,22 +62,32 @@ and the existing acceptance criteria govern each slice.
 
 ## Implementation timeline
 
-The dates are provisional working-day targets in Istanbul time, starting
-Tuesday 8 December 2026. Aslı will confirm the course deadline and team capacity.
-The 45-point proposal is a scope estimate. Review progress after the first
-end-to-end slice before committing to the later dates. Optional cancellation and
-history follow the core journey if capacity permits.
+**Hard submission deadline: 14 December 2026.** The timeline uses five working
+days from kickoff, with Day 5 reserved for final checks and submission. The
+windows are rough elapsed-time estimates. The 45-point scope is ambitious for
+this timebox and depends on prompt reviews and parallel work.
 
-![Sprint 3 Gantt chart showing kickoff, contract review, four implementation slices, QA and CI, and submission across 8–23 December 2026](diagrams/sprint-3-gantt.svg)
+![Sprint 3 Gantt chart showing estimated work-package windows across five relative working days, with submission on Day 5](diagrams/sprint-3-gantt.svg)
 
-| Target window | Milestone |
-| --- | --- |
-| 8–9 Dec | Kickoff and US-01 Product Owner/QA review. CI and test preparation start in parallel. |
-| 10–11 Dec | Identity/profile increment and first API-first review. Review later contracts in parallel. |
-| 14–15 Dec | Live task posting and discovery. Review role-denial evidence and reassess capacity. |
-| 16–17 Dec | Applications, assignment and simulated hold. |
-| 18–21 Dec | Private evidence, revision and completion. |
-| 22–23 Dec | Live demo, fixes, independent review, CI and submission evidence. The assessed tag follows the reviewed and tested commit. |
+| WBS | Target window | Approximate duration | Checkpoint |
+| --- | --- | --- | --- |
+| 1.1 | Day 1 | ½ day | Confirm owners and capacity. |
+| 1.2 | Days 1–3 | 3 days rolling | Review US-01 first. Resolve each later slice's contract before its implementation. |
+| 2.1 | Days 1–2 | 1 day | Demo register, sign-in and own-profile read first. Follow with profile editing. |
+| 2.2 | Days 2–3 | 1½ days | Integrate posting and discovery after identity. Demonstrate wrong-role rejection. |
+| 2.3 | Days 2–3 | 1½ days | Prepare in parallel with tasks. Integrate application, assignment and hold in dependency order. |
+| 2.4 | Days 2–4 | 2 days | Resolve the evidence rules early and prepare tests and integration. Wire private uploads, review and simulated completion after assignment and hold. |
+| 3.1 | Days 1–5 | Throughout | Test each slice as it lands and record unit-test coverage for the candidate. |
+| 3.2 | Days 1–5 | Throughout | Enable sprint checks early and run the final Compose smoke test. |
+| 4.1 | Days 4–5 | 1 day | Demo the integrated journey by the end of Day 4. Reserve time for fixes, teammate review and final CI. |
+| 4.2 | Day 5 | ½ day | Submit the evidence and assessed tag after review and checks pass. |
+
+At each daily check-in, review the smallest working increment, surface blockers
+and replan the remaining work. Prepare reviewed API mappings, tests and CI in
+parallel. Integrate dependent slices in order. If a checkpoint slips, protect
+the Day 4 demo and Day 5 submission window by deferring optional cancellation
+and history first. If a core criterion is at risk, Elif and Aslı record the
+decision in the existing issue and report any gap in the submission.
 
 ## Parallel work and implementation readiness
 
@@ -105,7 +115,7 @@ history follow the core journey if capacity permits.
 
 ## Technical lead review checkpoints
 
-Use one issue-linked increment at a time from `sprint-3`. The coordinating agent
+Use issue-linked increments from `sprint-3`. The coordinating agent
 handles changes that share a contract, migration or file. Use a subagent when
 an independent task can run alongside that work, such as reviewing the contract
 and rejection cases or preparing tests in separate files. Keep small or tightly
@@ -119,9 +129,9 @@ runs the relevant checks before handing it to Emmanuel for review.
 | Remaining backend slices | Review profile and tasks, then applications/assignment and simulated hold, then private evidence and completion. Split a slice further when a migration or contract decision needs its own review. |
 
 Each handoff includes the diff, exact check results, a short demo or reproduction
-and any unresolved decisions. Pause for Emmanuel's feedback before beginning the
-next increment. Record the required teammate review for the submission
-candidate through the team's normal review process.
+and any unresolved decisions. Pause for Emmanuel's feedback before starting his
+next dependent increment. Independent team work can continue. Record teammate
+review for the submission candidate through the team's normal review process.
 [SDD workflow](templates/SDD_WORKFLOW.md) · [Branch process](branch-process.md)
 
 ## Database and signup decisions
@@ -170,8 +180,9 @@ at closeout.
 - Working MVP URL when applicable, with Compose startup and demo instructions for
   reproducing the assessed version. [Development guide](development.md)
 
-Use `sprint-3` as the shared kickoff and sprint working branch and cut
-issue-linked feature branches for implementation. Keep kickoff publication on
-`sprint-3`. At submission, follow the protected integration process and use a
+Use `sprint-3`, based on `docs/sprint-3-handoff` at `08b6437`, as the shared
+sprint branch and cut issue-linked feature branches for implementation.
+Keep kickoff publication on `sprint-3`. At submission, follow the protected
+integration process and use a
 distinct assessed tag, provisionally `sprint-3-mvp`, once the team confirms the
 required naming. [Branch process](branch-process.md) · [Publication guidance](release/README.md)

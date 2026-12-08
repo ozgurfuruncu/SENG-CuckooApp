@@ -1,80 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1176" height="476" viewBox="0 0 1176 476" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="476" viewBox="0 0 1130 476" role="img" aria-labelledby="title description">
   <title id="title">Cuckoo Sprint 3 implementation timeline</title>
-  <desc id="description">Provisional working-day schedule for 8 to 23 December 2026. Kickoff and identity review come first, followed by identity, tasks, assignment and evidence. Testing and CI run in parallel. Candidate review and submission follow the core journey. The sprint plan provides a text version.</desc>
-  <rect width="1176" height="476" fill="#FFFFFF"/>
+  <desc id="description">Five relative working days. Contract reviews, frontend and test preparation, and CI can overlap. Integrate identity before tasks, tasks before applications and assignment, and simulated hold before evidence and completion. Review a working candidate on Days 4 and 5 and submit on Day 5.</desc>
+  <rect width="1130" height="476" fill="#FFFFFF"/>
   <g font-family="system-ui, sans-serif" fill="#17253B">
     <text x="28" y="38" font-size="26" font-weight="700">Cuckoo Sprint 3 implementation timeline</text>
-    <text x="28" y="63" font-size="15" fill="#40536A">Provisional working days · December 2026 · Istanbul</text>
-    <rect x="24" y="78" width="1124" height="45" rx="5" fill="#EAF0F7"/>
+    <text x="28" y="63" font-size="15" fill="#40536A">Estimated work windows in relative working days</text>
+    <rect x="24" y="78" width="1082" height="45" rx="5" fill="#EAF0F7"/>
     <text x="32" y="106" font-size="14" font-weight="650">Work package</text>
-    <text x="488" y="96" text-anchor="middle" font-size="13" font-weight="700">8–11 Dec</text>
-    <text x="785" y="96" text-anchor="middle" font-size="13" font-weight="700">14–18 Dec</text>
-    <text x="1049" y="96" text-anchor="middle" font-size="13" font-weight="700">21–23 Dec</text>
-    <text x="389" y="115" text-anchor="middle" font-size="12" fill="#40536A">8</text>
-    <text x="455" y="115" text-anchor="middle" font-size="12" fill="#40536A">9</text>
-    <text x="521" y="115" text-anchor="middle" font-size="12" fill="#40536A">10</text>
-    <text x="587" y="115" text-anchor="middle" font-size="12" fill="#40536A">11</text>
-    <text x="653" y="115" text-anchor="middle" font-size="12" fill="#40536A">14</text>
-    <text x="719" y="115" text-anchor="middle" font-size="12" fill="#40536A">15</text>
-    <text x="785" y="115" text-anchor="middle" font-size="12" fill="#40536A">16</text>
-    <text x="851" y="115" text-anchor="middle" font-size="12" fill="#40536A">17</text>
-    <text x="917" y="115" text-anchor="middle" font-size="12" fill="#40536A">18</text>
-    <text x="983" y="115" text-anchor="middle" font-size="12" fill="#40536A">21</text>
-    <text x="1049" y="115" text-anchor="middle" font-size="12" fill="#40536A">22</text>
-    <text x="1115" y="115" text-anchor="middle" font-size="12" fill="#40536A">23</text>
-    <rect x="24" y="123" width="1124" height="31" fill="#F7F9FC"/>
-    <rect x="24" y="154" width="1124" height="31" fill="#FFFFFF"/>
-    <rect x="24" y="185" width="1124" height="31" fill="#F7F9FC"/>
-    <rect x="24" y="216" width="1124" height="31" fill="#FFFFFF"/>
-    <rect x="24" y="247" width="1124" height="31" fill="#F7F9FC"/>
-    <rect x="24" y="278" width="1124" height="31" fill="#FFFFFF"/>
-    <rect x="24" y="309" width="1124" height="31" fill="#F7F9FC"/>
-    <rect x="24" y="340" width="1124" height="31" fill="#FFFFFF"/>
-    <rect x="24" y="371" width="1124" height="31" fill="#F7F9FC"/>
-    <rect x="24" y="402" width="1124" height="31" fill="#FFFFFF"/>
+    <text x="418" y="106" text-anchor="middle" font-size="14" font-weight="650">Day 1</text>
+    <text x="542" y="106" text-anchor="middle" font-size="14" font-weight="650">Day 2</text>
+    <text x="666" y="106" text-anchor="middle" font-size="14" font-weight="650">Day 3</text>
+    <text x="790" y="106" text-anchor="middle" font-size="14" font-weight="650">Day 4</text>
+    <text x="914" y="106" text-anchor="middle" font-size="14" font-weight="650">Day 5</text>
+    <text x="990" y="106" font-size="14" font-weight="650">Duration</text>
+    <rect x="24" y="123" width="1082" height="31" fill="#F7F9FC"/>
+    <rect x="24" y="154" width="1082" height="31" fill="#FFFFFF"/>
+    <rect x="24" y="185" width="1082" height="31" fill="#F7F9FC"/>
+    <rect x="24" y="216" width="1082" height="31" fill="#FFFFFF"/>
+    <rect x="24" y="247" width="1082" height="31" fill="#F7F9FC"/>
+    <rect x="24" y="278" width="1082" height="31" fill="#FFFFFF"/>
+    <rect x="24" y="309" width="1082" height="31" fill="#F7F9FC"/>
+    <rect x="24" y="340" width="1082" height="31" fill="#FFFFFF"/>
+    <rect x="24" y="371" width="1082" height="31" fill="#F7F9FC"/>
+    <rect x="24" y="402" width="1082" height="31" fill="#FFFFFF"/>
     <line x1="356" y1="123" x2="356" y2="433" stroke="#B8C6D6"/>
-    <line x1="422" y1="123" x2="422" y2="433" stroke="#E2E8F1"/>
-    <line x1="488" y1="123" x2="488" y2="433" stroke="#E2E8F1"/>
-    <line x1="554" y1="123" x2="554" y2="433" stroke="#E2E8F1"/>
-    <line x1="620" y1="123" x2="620" y2="433" stroke="#B8C6D6"/>
-    <line x1="686" y1="123" x2="686" y2="433" stroke="#E2E8F1"/>
-    <line x1="752" y1="123" x2="752" y2="433" stroke="#E2E8F1"/>
-    <line x1="818" y1="123" x2="818" y2="433" stroke="#E2E8F1"/>
-    <line x1="884" y1="123" x2="884" y2="433" stroke="#E2E8F1"/>
-    <line x1="950" y1="123" x2="950" y2="433" stroke="#B8C6D6"/>
-    <line x1="1016" y1="123" x2="1016" y2="433" stroke="#E2E8F1"/>
-    <line x1="1082" y1="123" x2="1082" y2="433" stroke="#E2E8F1"/>
-    <line x1="1148" y1="123" x2="1148" y2="433" stroke="#B8C6D6"/>
+    <line x1="480" y1="123" x2="480" y2="433" stroke="#B8C6D6"/>
+    <line x1="604" y1="123" x2="604" y2="433" stroke="#B8C6D6"/>
+    <line x1="728" y1="123" x2="728" y2="433" stroke="#B8C6D6"/>
+    <line x1="852" y1="123" x2="852" y2="433" stroke="#B8C6D6"/>
+    <line x1="976" y1="123" x2="976" y2="433" stroke="#B8C6D6"/>
     <text x="32" y="143" font-size="13" font-weight="700" fill="#40536A">1.1</text>
     <text x="67" y="143" font-size="14">Kickoff and scope confirmation</text>
-    <rect x="360" y="130" width="124" height="17" rx="4" fill="#126B69"/>
+    <rect x="360" y="130" width="54" height="17" rx="4" fill="#126B69"/>
+    <text x="990" y="143" font-size="13" fill="#40536A">½ day</text>
     <text x="32" y="174" font-size="13" font-weight="700" fill="#40536A">1.2</text>
     <text x="67" y="174" font-size="14">Story and OpenAPI review</text>
-    <rect x="360" y="161" width="520" height="17" rx="4" fill="#126B69"/>
+    <rect x="360" y="161" width="364" height="17" rx="4" fill="#126B69"/>
+    <text x="990" y="174" font-size="13" fill="#40536A">3 days rolling</text>
     <text x="32" y="205" font-size="13" font-weight="700" fill="#40536A">2.1</text>
     <text x="67" y="205" font-size="14">Identity and profile</text>
-    <rect x="492" y="192" width="124" height="17" rx="4" fill="#245ABA"/>
+    <rect x="422" y="192" width="116" height="17" rx="4" fill="#245ABA"/>
+    <text x="990" y="205" font-size="13" fill="#40536A">1 day</text>
     <text x="32" y="236" font-size="13" font-weight="700" fill="#40536A">2.2</text>
     <text x="67" y="236" font-size="14">Task posting and discovery</text>
-    <rect x="624" y="223" width="124" height="17" rx="4" fill="#245ABA"/>
+    <rect x="484" y="223" width="178" height="17" rx="4" fill="#245ABA"/>
+    <text x="990" y="236" font-size="13" fill="#40536A">1½ days</text>
     <text x="32" y="267" font-size="13" font-weight="700" fill="#40536A">2.3</text>
     <text x="67" y="267" font-size="14">Applications, assignment and hold</text>
-    <rect x="756" y="254" width="124" height="17" rx="4" fill="#245ABA"/>
+    <rect x="546" y="254" width="178" height="17" rx="4" fill="#245ABA"/>
+    <text x="990" y="267" font-size="13" fill="#40536A">1½ days</text>
     <text x="32" y="298" font-size="13" font-weight="700" fill="#40536A">2.4</text>
     <text x="67" y="298" font-size="14">Private evidence and completion</text>
-    <rect x="888" y="285" width="124" height="17" rx="4" fill="#245ABA"/>
+    <rect x="546" y="285" width="240" height="17" rx="4" fill="#245ABA"/>
+    <text x="990" y="298" font-size="13" fill="#40536A">2 days</text>
     <text x="32" y="329" font-size="13" font-weight="700" fill="#40536A">3.1</text>
     <text x="67" y="329" font-size="14">Tests and coverage evidence</text>
-    <rect x="360" y="316" width="784" height="17" rx="4" fill="#6D48A2"/>
+    <rect x="360" y="316" width="612" height="17" rx="4" fill="#6D48A2"/>
+    <text x="990" y="329" font-size="13" fill="#40536A">Throughout</text>
     <text x="32" y="360" font-size="13" font-weight="700" fill="#40536A">3.2</text>
     <text x="67" y="360" font-size="14">GitHub Actions and Compose</text>
-    <rect x="360" y="347" width="784" height="17" rx="4" fill="#6D48A2"/>
+    <rect x="360" y="347" width="612" height="17" rx="4" fill="#6D48A2"/>
+    <text x="990" y="360" font-size="13" fill="#40536A">Throughout</text>
     <text x="32" y="391" font-size="13" font-weight="700" fill="#40536A">4.1</text>
     <text x="67" y="391" font-size="14">Candidate review and demo</text>
-    <rect x="1020" y="378" width="124" height="17" rx="4" fill="#8B4C0A"/>
+    <rect x="794" y="378" width="116" height="17" rx="4" fill="#8B4C0A"/>
+    <text x="990" y="391" font-size="13" fill="#40536A">1 day</text>
     <text x="32" y="422" font-size="13" font-weight="700" fill="#40536A">4.2</text>
     <text x="67" y="422" font-size="14">Submission</text>
-    <rect x="1086" y="409" width="58" height="17" rx="4" fill="#8B4C0A"/>
-    <text x="28" y="457" font-size="13" fill="#40536A">Technical lead review follows each backend slice. The assessed tag follows teammate review and passing CI.</text>
+    <rect x="918" y="409" width="54" height="17" rx="4" fill="#8B4C0A"/>
+    <text x="990" y="422" font-size="13" fill="#40536A">½ day</text>
+    <text x="28" y="457" font-size="13" fill="#40536A">Review each slice as it lands. Aim for a working demo by the end of Day 4 and submit on Day 5.</text>
   </g>
 </svg>
