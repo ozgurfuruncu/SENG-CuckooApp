@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import mascot from "@/assets/mascot.png";
+import { signOut } from "@/api/identity";
+import { sessionStore } from "@/api/live";
 import { cn } from "@/lib/utils";
 import { DEMO_ACCOUNTS, useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
@@ -141,6 +143,8 @@ export function AppShell({
     exact?: boolean;
   }[] = NAV[role];
   const logout = () => {
+    // No logout endpoint in the contract: signing out clears the client session only.
+    signOut(sessionStore);
     setActorId(null);
     navigate({ to: "/" });
   };

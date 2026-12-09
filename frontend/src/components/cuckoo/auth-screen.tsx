@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, LogIn } from "lucide-react";
 import { useState } from "react";
+import { profileToUser, signIn, signUp } from "@/api/identity";
+import { LIVE_IDENTITY, identityClient, sessionStore } from "@/api/live";
 import { createSession, registerUser } from "@/mock/api";
 import { CITIES } from "@/mock/seed";
 import { useDemo } from "@/mock/store";
@@ -10,14 +12,43 @@ import { DemoBar, DemoEntryButtons, Logo, backLinkClass } from "./shell";
 import { Button, Field, Notice, inputClass } from "./ui";
 
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
-  const { run, setActorId } = useDemo();
+  const { run, setActorId, adoptUser } = useDemo();
   const navigate = useNavigate();
   const feedback = useFeedback();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role | "">("");
   const [city, setCity] = useState("");
+  const [pending, setPending] = useState(false);
   const fields = feedback.error?.fields;
+  const goToDashboard = (r: Role) =>
+    navigate({ to: r === "EMPLOYER" ? "/employer" : "/taker" });
+
+  async function submitLive() {
+    setPending(true);
+    try {
+      const result = signup
+        ? await signUp(identityClient, sessionStore, {
+            email,
+            password,
+            role,
+            operatingCity: city,
+          })
+        : await signIn(identityClient, sessionStore, { email, password });
+      if (!result.ok) {
+        feedback.accept({ ok: false, error: result.error });
+        return;
+      }
+      feedback.clear();
+      setPassword("");
+      adoptUser(
+        profileToUser(result.data.profile, result.data.session.email),
+      );
+      goToDashboard(result.data.profile.role);
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <div
       className="min-h-screen"
@@ -41,8 +72,14 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
         <form
           noValidate
           className="space-y-5"
+          aria-busy={pending}
           onSubmit={(e) => {
             e.preventDefault();
+            if (pending) return;
+            if (LIVE_IDENTITY) {
+              void submitLive();
+              return;
+            }
             const result = run((s) =>
               signup
                 ? registerUser(s, {
@@ -57,15 +94,15 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             if (result.ok) {
               setActorId(result.data.id);
               setPassword("");
-              navigate({
-                to: result.data.role === "EMPLOYER" ? "/employer" : "/taker",
-              });
+              goToDashboard(result.data.role);
             }
           }}
         >
-          <Notice title="Demo hesabı">
-            Bu demo için örnek e-posta adresi ve parola kullanın.
-          </Notice>
+          {!LIVE_IDENTITY && (
+            <Notice title="Demo hesabı">
+              Bu demo için örnek e-posta adresi ve parola kullanın.
+            </Notice>
+          )}
           <Feedback {...feedback} />
           <Field id="email" label="E-posta adresi" error={fields?.["email"]}>
             <input
@@ -117,12 +154,19 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
                 label="Çalışma şehri"
                 tag="Kendi beyanı"
                 optional
+                error={fields?.["operatingCity"]}
               >
                 <select
                   id="registration-city"
                   className={inputClass}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
+                  aria-invalid={!!fields?.["operatingCity"]}
+                  aria-describedby={
+                    fields?.["operatingCity"]
+                      ? "registration-city-error"
+                      : undefined
+                  }
                 >
                   <option value="">Belirtilmedi</option>
                   {CITIES.map((c) => (
@@ -132,9 +176,9 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
               </Field>
             </>
           )}
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" disabled={pending}>
             <LogIn />
-            {signup ? "Kayıt ol" : "Giriş yap"}
+            {pending ? "Gönderiliyor…" : signup ? "Kayıt ol" : "Giriş yap"}
           </Button>
         </form>
         <p className="my-5 text-center text-sm text-muted-foreground">

@@ -85,7 +85,9 @@ export type ApiErrorCode =
   | "CONFLICT"
   | "PROFILE_INCOMPLETE"
   | "HOLD_REQUIRED"
-  | "UNAUTHORIZED";
+  | "UNAUTHORIZED"
+  // Live API only: network failure, 5xx or an unreadable response.
+  | "UNAVAILABLE";
 
 export interface ApiError {
   code: ApiErrorCode;
