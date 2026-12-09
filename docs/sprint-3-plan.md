@@ -46,8 +46,9 @@ at least 50% unit-test code coverage are the planning baseline.
 
 WBS 1.1 is complete when Aslı or Elif records approval of these kickoff
 decisions in the PR into `sprint-3`, with any ownership or capacity adjustments
-captured there. That approval confirms the kickoff. WBS 1.2 records Elif and
-Jumanah's review against US-01 before its business implementation begins.
+captured there. WBS 1.2 reviews the full MVP definition upfront, with Elif and
+Jumanah's US-01 review recorded against the story before its implementation.
+[MVP implementation definition](specs/sprint-3-mvp.md) ·
 [US-01 review draft](specs/US-01-identity.md) · [US-01 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/1) ·
 [SDD workflow](templates/SDD_WORKFLOW.md)
 
@@ -71,7 +72,7 @@ Aslı confirms capacity and any changes with the team at kickoff.
 | WBS | Work package and owner | Depends on | Review evidence or exit condition |
 | --- | --- | --- | --- |
 | 1.1 | Kickoff and scope confirmation · Aslı with Elif | Sprint 3 handoff | Aslı or Elif records scope, capacity, owners and first reviewers in the kickoff PR. |
-| 1.2 | Story and OpenAPI review · Elif and Emmanuel with Jumanah and Özgür | 1.1 for commitments. Review can start at kickoff. | Accepted story criteria and test plan per slice. Start with [US-01](specs/US-01-identity.md). Review storage, evidence access, retention and revision rules early. |
+| 1.2 | Full MVP definition and OpenAPI review · Elif and Emmanuel with Jumanah and Özgür | 1.1 for commitments. Review can start at kickoff. | Review the full [MVP implementation definition](specs/sprint-3-mvp.md) together. Record agreement on criteria, operations, UI handoff and tests in the existing issues before coding the affected work. |
 | 2.1 | Identity and profile · Emmanuel and Özgür · US-01/02 | Approved criteria for each story | Two accounts can register, sign in and retrieve their profiles. US-02 adds self-declared profile editing. Verify the migration, invalid credentials and duplicate-account behavior. |
 | 2.2 | Task posting and discovery · Emmanuel and Özgür · US-03/04 | Identity from 2.1 | Employer posts a bounded task, task taker finds it and wrong-role creation returns `403` without writing a task. |
 | 2.3 | Applications, assignment and simulated hold · Emmanuel and Özgür · US-05–07 | Profile and tasks from 2.1–2.2 | One application per worker/task, atomic single-worker assignment and a valid simulated hold. Rejected actions leave state intact. |
@@ -98,7 +99,7 @@ this timebox and depends on prompt reviews and parallel work.
 | WBS | Target window | Approximate duration | Checkpoint |
 | --- | --- | --- | --- |
 | 1.1 | Day 1 | ½ day | Confirm owners and capacity. |
-| 1.2 | Days 1–3 | 3 days rolling | Review US-01 first. Resolve each later slice's contract before its implementation. |
+| 1.2 | Days 1–3 | 3 days rolling | Define and review the full MVP upfront. Make US-01 ready first and close later contract decisions before their affected work starts. |
 | 2.1 | Days 1–2 | 1 day | Demo register, sign-in and own-profile read first. Follow with profile editing. |
 | 2.2 | Days 2–3 | 1½ days | Integrate posting and discovery after identity. Demonstrate wrong-role rejection. |
 | 2.3 | Days 2–3 | 1½ days | Prepare in parallel with tasks. Integrate application, assignment and hold in dependency order. |
@@ -117,12 +118,11 @@ decision in the existing issue and report any gap in the submission.
 
 ## Parallel work and implementation readiness
 
-- Elif, Emmanuel and Jumanah agree on the story criteria, affected OpenAPI
-  operations and test design before each slice starts. Start with identity and
-  tasks. Review discovery defaults and role visibility, and resolve evidence
-  storage, photo access, retention, upload limits and revision rules early so they
-  are ready when the journey reaches evidence. Record decisions in the existing
-  issues and reconcile disagreements before implementation.
+- Elif, Emmanuel, Özgür and Jumanah review the whole MVP definition together.
+  Agree on shared request and response fixtures, each story's acceptance tests
+  and the product choices that affect more than one slice. Record decisions in
+  the existing issues and reconcile disagreements before the affected work.
+  [MVP implementation definition](specs/sprint-3-mvp.md) ·
   [SDD workflow](templates/SDD_WORKFLOW.md) · [OpenAPI](../api/openapi.yaml) ·
   [Contract questions](contract-reconciliation.md) · [Issue index](issue-index.md)
 - Özgür maps the existing screens to the reviewed API while Emmanuel works on
