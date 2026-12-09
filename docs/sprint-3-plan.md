@@ -25,6 +25,32 @@ readiness. Ratings and suggestions remain deferred in the product backlog.
 [US-12](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/12) ·
 [Backlog and estimates](product-backlog.md)
 
+## WBS 1.1 Kickoff decision for review
+
+**9 December 2026 · Proposed · Facilitator Aslı Arıkoğlu**
+
+The team is planning one live employer and task-taker journey through
+registration, task posting and discovery, application, single assignment,
+simulated hold, private evidence, owner review and simulated completion.
+Participant-only access ships with evidence. Prioritize US-01–10 and US-13.
+Cancellation and history are capacity-dependent. Email confirmation is deferred.
+The 14 December deadline, bundled PostgreSQL, automated GitHub Actions CI and
+at least 50% unit-test code coverage are the planning baseline.
+
+| Decision | Proposal for Aslı or Elif to confirm |
+| --- | --- |
+| Scope and delivery | Accept the core journey and its verification as the sprint target. Aim for a working demo by Day 4 and use Day 5 for final review, checks and submission. Raise any core scope risk at the daily check-in. |
+| Ownership and capacity | Confirm the six proposed owners below and flag any availability gap. Emmanuel coordinates the backend and its migrations. If capacity requires a second backend owner, name the teammate and slice in the review before assigning it. |
+| First reviewers | Elif reviews the US-01 acceptance criteria and Jumanah reviews the OpenAPI behavior and test cases. Name an independent teammate reviewer for each later slice when assigning it. |
+| First handoff | Review `POST /auth/register`, `POST /auth/login` and `GET /me` against Compose PostgreSQL with both roles and the relevant negative cases. Özgür can map screens, Jumanah can prepare tests and Emir can prepare CI in parallel. |
+
+WBS 1.1 is complete when Aslı or Elif records approval of these kickoff
+decisions in the PR into `sprint-3`, with any ownership or capacity adjustments
+captured there. That approval confirms the kickoff. WBS 1.2 records Elif and
+Jumanah's review against US-01 before its business implementation begins.
+[US-01 review draft](specs/US-01-identity.md) · [US-01 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/1) ·
+[SDD workflow](templates/SDD_WORKFLOW.md)
+
 ## Team assignments at kickoff
 
 These are proposed work-package assignments based on the team's existing roles.
@@ -44,7 +70,7 @@ Aslı confirms capacity and any changes with the team at kickoff.
 
 | WBS | Work package and owner | Depends on | Review evidence or exit condition |
 | --- | --- | --- | --- |
-| 1.1 | Kickoff and scope confirmation · Aslı with Elif | Sprint 3 handoff | Confirm scope, capacity, owners and reviewers under the existing stories. |
+| 1.1 | Kickoff and scope confirmation · Aslı with Elif | Sprint 3 handoff | Aslı or Elif records scope, capacity, owners and first reviewers in the kickoff PR. |
 | 1.2 | Story and OpenAPI review · Elif and Emmanuel with Jumanah and Özgür | 1.1 for commitments. Review can start at kickoff. | Accepted story criteria and test plan per slice. Start with [US-01](specs/US-01-identity.md). Review storage, evidence access, retention and revision rules early. |
 | 2.1 | Identity and profile · Emmanuel and Özgür · US-01/02 | Approved criteria for each story | Two accounts can register, sign in and retrieve their profiles. US-02 adds self-declared profile editing. Verify the migration, invalid credentials and duplicate-account behavior. |
 | 2.2 | Task posting and discovery · Emmanuel and Özgür · US-03/04 | Identity from 2.1 | Employer posts a bounded task, task taker finds it and wrong-role creation returns `403` without writing a task. |
