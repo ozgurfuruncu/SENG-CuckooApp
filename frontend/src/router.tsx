@@ -22,12 +22,15 @@ import {
 } from "./components/cuckoo/list-screens";
 import { TaskDetails } from "./components/cuckoo/task-screens";
 import { Welcome } from "./components/cuckoo/welcome-screen";
+import { LiveSessionProvider } from "./components/cuckoo/live-session";
 import { DemoProvider } from "./mock/store";
 
 const rootRoute = createRootRoute({
   component: () => (
     <DemoProvider>
-      <Outlet />
+      <LiveSessionProvider>
+        <Outlet />
+      </LiveSessionProvider>
     </DemoProvider>
   ),
   notFoundComponent: () => (

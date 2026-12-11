@@ -10,10 +10,14 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import mascot from "@/assets/mascot.png";
+import { signOut } from "@/api/identity";
+import { MESSAGES } from "@/api/errors";
+import { LIVE_IDENTITY, sessionStore } from "@/api/live";
 import { cn } from "@/lib/utils";
 import { DEMO_ACCOUNTS, useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
-import { Button, Card } from "./ui";
+import { useLiveSession } from "./live-session";
+import { Button, Card, Notice } from "./ui";
 
 export function Logo({
   light,
@@ -79,42 +83,47 @@ export function DemoBar() {
         <span className="rounded-md bg-warning px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
           Demo
         </span>
-        <label className="flex min-w-0 items-center gap-2 font-medium">
-          <span className="shrink-0">Görüntüleyen hesap</span>
-          <select
-            aria-label="Demo hesabı seç"
-            className="min-w-0 rounded-lg border border-input bg-card px-2 py-1.5 text-sm"
-            value={actor?.id ?? ""}
-            onChange={(e) => {
-              const id = e.target.value || null;
-              setActorId(id);
-              const u = state.users.find((x) => x.id === id);
-              const taskId = taskIdFromPath(path);
-              if (!u) navigate({ to: "/" });
-              else if (taskId)
-                navigate(
-                  u.role === "EMPLOYER"
-                    ? { to: "/employer/tasks/$taskId", params: { taskId } }
-                    : { to: "/taker/tasks/$taskId", params: { taskId } },
-                );
-              else
-                navigate({
-                  to: u.role === "EMPLOYER" ? "/employer" : "/taker",
-                });
-            }}
-          >
-            <option value="">Oturum kapalı</option>
-            {state.users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {DEMO_ACCOUNTS.find((d) => d.id === u.id)?.label ??
-                  `${u.role === "EMPLOYER" ? "İşveren" : "Görev Alan"} · ${u.email}`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button variant="ghost" size="sm" onClick={reset}>
-          <RotateCcw /> Demoyu sıfırla
-        </Button>
+        {/* Live identity mode: the API session decides the actor, so mock account switching is off. */}
+        {!LIVE_IDENTITY && (
+          <label className="flex min-w-0 items-center gap-2 font-medium">
+            <span className="shrink-0">Görüntüleyen hesap</span>
+            <select
+              aria-label="Demo hesabı seç"
+              className="min-w-0 rounded-lg border border-input bg-card px-2 py-1.5 text-sm"
+              value={actor?.id ?? ""}
+              onChange={(e) => {
+                const id = e.target.value || null;
+                setActorId(id);
+                const u = state.users.find((x) => x.id === id);
+                const taskId = taskIdFromPath(path);
+                if (!u) navigate({ to: "/" });
+                else if (taskId)
+                  navigate(
+                    u.role === "EMPLOYER"
+                      ? { to: "/employer/tasks/$taskId", params: { taskId } }
+                      : { to: "/taker/tasks/$taskId", params: { taskId } },
+                  );
+                else
+                  navigate({
+                    to: u.role === "EMPLOYER" ? "/employer" : "/taker",
+                  });
+              }}
+            >
+              <option value="">Oturum kapalı</option>
+              {state.users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {DEMO_ACCOUNTS.find((d) => d.id === u.id)?.label ??
+                    `${u.role === "EMPLOYER" ? "İşveren" : "Görev Alan"} · ${u.email}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!LIVE_IDENTITY && (
+          <Button variant="ghost" size="sm" onClick={reset}>
+            <RotateCcw /> Demoyu sıfırla
+          </Button>
+        )}
         <span className="ml-auto text-xs font-semibold text-warning">
           Sprint 2 prototipi · Örnek veriler
         </span>
@@ -133,6 +142,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { actor, setActorId } = useDemo();
+  const live = useLiveSession();
   const navigate = useNavigate();
   const items: readonly {
     to: (typeof NAV)[Role][number]["to"];
@@ -141,6 +151,8 @@ export function AppShell({
     exact?: boolean;
   }[] = NAV[role];
   const logout = () => {
+    // No logout endpoint in the contract: signing out clears the client session only.
+    signOut(sessionStore);
     setActorId(null);
     navigate({ to: "/" });
   };
@@ -190,7 +202,24 @@ export function AppShell({
             </Button>
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-8">
-            {!actor ? (
+            {!actor && live.status === "restoring" ? (
+              <Card className="mx-auto max-w-md text-center">
+                <p role="status">Oturumunuz kontrol ediliyor…</p>
+              </Card>
+            ) : !actor && live.status === "unavailable" ? (
+              <Notice
+                tone="error"
+                title="Oturumunuz doğrulanamadı"
+                className="mx-auto max-w-md"
+                action={
+                  <Button variant="outline" size="sm" onClick={live.retry}>
+                    Tekrar dene
+                  </Button>
+                }
+              >
+                {MESSAGES.network}
+              </Notice>
+            ) : !actor ? (
               <SignedOutGate />
             ) : actor.role !== role ? (
               <WrongRole role={role} />
@@ -220,6 +249,18 @@ export function AppShell({
 }
 
 function SignedOutGate() {
+  if (LIVE_IDENTITY)
+    return (
+      <Card className="mx-auto max-w-md space-y-3 text-center">
+        <p className="text-lg font-bold">Giriş yapmanız gerekiyor</p>
+        <p className="text-sm text-muted-foreground">
+          Bu ekranı görmek için hesabınızla giriş yapın.
+        </p>
+        <Link to="/signin" className="font-bold text-primary underline">
+          Giriş yap
+        </Link>
+      </Card>
+    );
   return (
     <Card className="mx-auto max-w-md space-y-3 text-center">
       <p className="text-lg font-bold">Bir demo hesabı seçin</p>
@@ -233,6 +274,25 @@ function SignedOutGate() {
 }
 
 function WrongRole({ role }: { role: Role }) {
+  if (LIVE_IDENTITY)
+    return (
+      <Card className="mx-auto max-w-md space-y-3 text-center">
+        <p className="text-lg font-bold">
+          {role === "EMPLOYER"
+            ? "Bu ekran işverenlere yöneliktir"
+            : "Bu ekran görev alanlara yöneliktir"}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Giriş yaptığınız hesabın rolü bu ekranı kullanamaz.
+        </p>
+        <Link
+          to={role === "EMPLOYER" ? "/taker" : "/employer"}
+          className="font-bold text-primary underline"
+        >
+          Kendi panelinize dönün
+        </Link>
+      </Card>
+    );
   return (
     <Card className="mx-auto max-w-md space-y-3 text-center">
       <p className="text-lg font-bold">
@@ -251,6 +311,8 @@ function WrongRole({ role }: { role: Role }) {
 export function DemoEntryButtons({ className }: { className?: string }) {
   const { setActorId } = useDemo();
   const navigate = useNavigate();
+  // Demo accounts would set a mock actor without a verified API session.
+  if (LIVE_IDENTITY) return null;
   return (
     <div className={cn("flex flex-wrap justify-center gap-2", className)}>
       <Button

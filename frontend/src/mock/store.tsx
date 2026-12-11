@@ -14,6 +14,8 @@ interface DemoCtx {
   state: DemoState;
   actor: User | null;
   setActorId: (id: string | null) => void;
+  /** Makes a live-API account the current actor (US-01 live mode). */
+  adoptUser: (user: User) => void;
   run: <T>(fn: (s: DemoState) => Result<T>) => Result<T>;
   reset: () => void;
 }
@@ -32,6 +34,16 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
     return r;
   }, []);
+  const adoptUser = useCallback((user: User) => {
+    const s = ref.current;
+    const next = {
+      ...s,
+      users: [...s.users.filter((u) => u.id !== user.id), user],
+    };
+    ref.current = next;
+    setState(next);
+    setActorId(user.id);
+  }, []);
   const reset = useCallback(() => {
     const s = createSeed();
     ref.current = s;
@@ -44,10 +56,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       state,
       actor: state.users.find((u) => u.id === actorId) ?? null,
       setActorId,
+      adoptUser,
       run,
       reset,
     }),
-    [state, actorId, run, reset],
+    [state, actorId, adoptUser, run, reset],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
