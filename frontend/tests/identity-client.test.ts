@@ -157,6 +157,29 @@ test("client rejects a success body that does not match the contract", async () 
   assert.equal(me.ok, false);
 });
 
+test("client rejects a malformed profile instead of passing it to the adapter", async () => {
+  const malformed = [
+    { ...taker, skills: "plumbing" },
+    { ...taker, skills: ["ok", 3] },
+    { ...taker, selfDeclared: false },
+    { id: "USER-1", role: "TASK_TAKER" },
+    { ...taker, operatingCity: 42 },
+    { ...taker, occupation: ["x"] },
+  ];
+  const { client } = fakeServer(
+    ...malformed.map((body) => ({ status: 200, body })),
+    { status: 200, body: { id: "USER-3", role: "EMPLOYER", selfDeclared: true } },
+  );
+  for (const body of malformed)
+    assert.deepEqual(
+      await client.getMyProfile("t"),
+      { ok: false, failure: { kind: "invalid-response", status: 200 } },
+      JSON.stringify(body),
+    );
+  const minimal = await client.getMyProfile("t");
+  assert.equal(minimal.ok, true, "optional fields may be omitted");
+});
+
 // ---------- error mapping ----------
 
 test("maps statuses to Turkish UI errors without exposing server text", () => {

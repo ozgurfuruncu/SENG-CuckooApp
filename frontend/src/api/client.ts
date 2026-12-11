@@ -27,11 +27,21 @@ export interface IdentityClient {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
+const isOptionalNullableString = (v: unknown): boolean =>
+  v === undefined || v === null || typeof v === "string";
+
+/** Checks every Profile field the UI reads, so a malformed 2xx body is rejected before adaptation. */
 export function isProfile(v: unknown): v is Profile {
+  if (!isObject(v)) return false;
+  const skills = v["skills"];
   return (
-    isObject(v) &&
     typeof v["id"] === "string" &&
-    (v["role"] === "EMPLOYER" || v["role"] === "TASK_TAKER")
+    (v["role"] === "EMPLOYER" || v["role"] === "TASK_TAKER") &&
+    v["selfDeclared"] === true &&
+    isOptionalNullableString(v["operatingCity"]) &&
+    isOptionalNullableString(v["occupation"]) &&
+    (skills === undefined ||
+      (Array.isArray(skills) && skills.every((s) => typeof s === "string")))
   );
 }
 
