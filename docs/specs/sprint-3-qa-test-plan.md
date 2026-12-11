@@ -33,6 +33,26 @@ Reviewed against [Elif's acceptance mapping](https://github.com/ozgurfuruncu/SEN
 | AC04 | Both roles retrieve only their own profiles. Missing, malformed, invalid or expired tokens return `401`, with account rows unchanged. The controlled-clock test checks the second before expiry, the exact one-hour boundary and successful sign-in afterwards. |
 | AC05 | The reusable guard is tested for both roles. With [US-03](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/3), verify that a valid task creation request with a `TASK_TAKER` token returns `403`, creates zero task rows and causes no task creation side effects. The prepared HTTP test also checks that the rejected task is absent from discovery. Task creation is not mounted on the reviewed sprint head. |
 
+## QA responses to story and UI reviews
+
+Each story reply records the acceptance scenarios and the evidence still to collect. The live HTTP assertions in this plan remain unexecuted, and the additional database and storage checks are test design.
+
+| Story QA response | Decisions and verification still needed |
+| --- | --- |
+| [US-02 Profile PATCH semantics](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/2#issuecomment-7634995482) | Omitted fields, nullable clearing, empty skills, city trimming, and the US-05 no-city response. |
+| [US-03 Task creation](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/3#issuecomment-7634996236) | Initial assignment/payment values, blank values, past dates, and the handling of unknown or server-owned fields. Cross-link the valid task-taker `403` and zero-write check to US-01 AC05. |
+| [US-04 Discovery and detail](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/4#issuecomment-7634996872) | Omitted status, city normalization, personal list semantics, and list/detail role and field visibility. |
+| [US-05 Applications](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/5#issuecomment-7634997560) | Cross-city eligibility and exact missing-city, self-application, and note error mappings. Verify one row after the duplicate race and an unchanged original after a retry. |
+| [US-06 Assignment](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/6#issuecomment-7634998223) | Owner requirement, mismatched IDs, application eligibility, and history persistence. Verify the winning selection and absence of partial writes in PostgreSQL. |
+| [US-07 Simulated hold](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/7#issuecomment-7634998913) | Owner requirement, exact race response statuses, unchanged task lifecycle, and disclaimer placement. Verify a single hold and unchanged rows after denial. |
+| [US-08 Evidence uploads](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/8#issuecomment-7634999606) | Initial and resubmission transitions, concurrent retries, media/permission rules, and cleanup. Compare evidence and task rows and inspect storage independently. |
+| [US-09 Revision and review](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/9#issuecomment-7635000182) | Evidence binding, revision eligibility and reason readback, competing-review responses, and history when included. |
+| [US-10 Completion and release](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/10#issuecomment-7635000907) | Evidence binding, repeated and competing approvals, and a forced persistence failure to prove rollback. |
+| [US-13 Evidence privacy](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/13#issuecomment-7635001541) | Participant and field matrix, protected photo route and identifiers, retention, and no-disclosure results for unauthorized access. |
+
+[WBS 1.2 UI QA response](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7635002176) covers Turkish error messages, wrong-role navigation, pending and duplicate submissions, reload/logout/expiry, registration and role redirects, and city eligibility. Run these browser cases when the frontend is integrated and the UI decisions are recorded.
+
+
 ## Live browser acceptance
 
 Use the existing [Playwright configuration](../../frontend/playwright.config.ts). Once live routes replace the mock state, run the journey in two isolated browser contexts. Register an employer and a task taker. Declare the worker's city, post a permitted task, find it, apply, select the worker, record the simulated hold, submit a synthetic photo, request a revision, resubmit and approve. Verify the revision reason in the worker's view, the final task and simulated payment status after reload, and the matching API read after a fresh sign-in. Confirm that no demo account picker or mocked business responses participate in the run. Keep [the existing mock regression](../../frontend/tests/browser/journey.spec.ts) as prototype evidence while live UI integration is pending.
@@ -52,6 +72,7 @@ Run the second command against a disposable, migrated Sprint 3 environment. The 
 ### Verified evidence and submission status
 
 - [CI run 48396268094](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48396268094) on PR #50 head `df187d8d8accd653d7ea7cc4d54ed62aa06905d3` passed all five job types. The verified `backend-test-reports` artifact includes JUnit XML, coverage XML and HTML. JUnit records 28 passed and 11 skipped live HTTP cases. Backend application line coverage was 98.97% (192 of 194 lines). The PostgreSQL concurrent registration case passed.
+- [CI run 48873530254](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48873530254) on QA test commit `70511370d5885c147222d06e9f9baf10cba1e4ba` passed all five jobs. The backend suite recorded 32 passed and 11 skipped live HTTP tests, with 98.97% backend application line coverage. The run included PostgreSQL and the added identity checks.
 - On Windows, `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -ra` with the sprint's pinned dependencies returned 30 passed and 13 skipped, including a pass for each newly added identity case. Coverage was 98.45% (191 of 194 backend application lines). Two PostgreSQL tests and 11 live HTTP tests were skipped in this run.
 - The sprint baseline `5e85a1b94c10336c0d59c029a61204b5d805fc8d` mounts the identity routes. The task creation route and the rest of the live task journey are pending, and the frontend still uses its demo provider. The live two-account demo and the US-03 database-level denial check remain pending.
 
