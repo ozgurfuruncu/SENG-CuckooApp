@@ -22,6 +22,19 @@ project/volume names remain compatible with the previously tested foundation.
 Optional overrides are in `.env.example`. The default password is for the local
 course demo; a custom value must be URL-safe because it appears in DATABASE_URL.
 
+### Test the live identity endpoints from a local frontend
+
+Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the ignored
+`frontend/.env` before starting Vite. For a browser served at
+`http://localhost:5173`, set `CUCKOO_CORS_ORIGINS=http://localhost:5173` in the
+repository-root `.env` or shell and recreate the backend. For native FastAPI,
+pass the same variable in the backend process environment. CORS is opt-in and
+the configured origins must match the actual browser origin, including port.
+
+Set `CUCKOO_JWT_SECRET` to a random secret of at least 32 bytes to preserve
+token validity across backend restarts. With no configured secret the local
+backend uses an ephemeral signing key and users sign in again after restart.
+
 ## Native tests/build
 
 Create and activate a Python 3.12 virtual environment, then from the root:
@@ -47,8 +60,8 @@ On Windows, the environment's Python can be called directly as
 `../.venv/Scripts/python.exe`. If the sandbox's default temp directory is restricted,
 pass pytest `--basetemp` pointing at a task-owned directory inside the workspace.
 
-The backend suite tests the actual app: health success/failure, exact schema parity,
-database-engine lifecycle, rejected unimplemented GET/POST routes and repeatable
+The backend suite tests the actual app: health success/failure, contract parity,
+database-engine lifecycle, signup, sign-in, own-profile reads and repeatable
 migrations. PostgreSQL integration runs when BOOTSTRAP_TEST_DATABASE_URL names an
 isolated test database; CI provides it. Local SQLite is not PostgreSQL evidence.
 
@@ -61,6 +74,6 @@ One CI workflow runs four workloads: backend/PostgreSQL, OpenAPI validation,
 frontend build and Compose smoke. Existing status names are retained; Stack A
 backend mirrors the backend job result without running the suite twice.
 
-Only api/openapi.yaml is the current contract. Its business operations remain
-later reviewed slices; startup creates only Alembic version history, not business
-tables. See [contract reconciliation](contract-reconciliation.md).
+The contract is `api/openapi.yaml`. The first identity revision creates the
+accounts table. The later stories follow their own contract and acceptance review.
+[Contract reconciliation](contract-reconciliation.md)

@@ -74,7 +74,7 @@ def test_unimplemented_business_routes_are_not_exposed(bootstrap_engine, method,
         assert client.request(method, path).status_code == 404
 
 
-def test_generated_health_contract_matches_canonical_slice(bootstrap_engine):
+def test_generated_contract_matches_implemented_slice(bootstrap_engine):
     def without_titles(value):
         if isinstance(value, dict):
             return {key: without_titles(item) for key, item in value.items() if key != "title"}
@@ -84,13 +84,24 @@ def test_generated_health_contract_matches_canonical_slice(bootstrap_engine):
 
     with TestClient(create_app(bootstrap_engine)) as client:
         generated = client.get("/api/v1/openapi.json").json()
-    assert set(generated["paths"]) == {"/health"}
+    assert set(generated["paths"]) == {"/health", "/auth/register", "/auth/login", "/me"}
     assert generated["paths"]["/health"] == CONTRACT["paths"]["/health"]
     for name in ["HealthResponse", "HealthUnavailable"]:
         assert without_titles(generated["components"]["schemas"][name]) == CONTRACT["components"]["schemas"][name]
+    for path, method in [("/auth/register", "post"), ("/auth/login", "post"), ("/me", "get")]:
+        actual = generated["paths"][path][method]
+        expected = CONTRACT["paths"][path][method]
+        assert actual["operationId"] == expected["operationId"]
+        assert actual["security"] == expected.get("security", CONTRACT["security"])
+        assert actual["responses"].keys() == expected["responses"].keys()
+        for status, response in actual["responses"].items():
+            if status.startswith("4"):
+                assert response["content"] == {"application/problem+json": {
+                    "schema": {"$ref": "#/components/schemas/Problem"},
+                }}
 
 
-def test_migration_history_is_repeatable_and_does_not_adopt_legacy_tables(tmp_path, monkeypatch):
+def test_identity_migration_is_repeatable_and_reversible(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
     monkeypatch.setenv("DATABASE_URL", url)
     config = Config(str(BACKEND / "alembic.ini"))
@@ -98,9 +109,13 @@ def test_migration_history_is_repeatable_and_does_not_adopt_legacy_tables(tmp_pa
     command.upgrade(config, "head")
     engine = create_database_engine(url)
     try:
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert inspect(engine).get_table_names() == ["accounts", "alembic_version"]
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001_foundation"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002_identity"
+        command.downgrade(config, "0001_foundation")
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+        command.upgrade(config, "head")
+        assert inspect(engine).get_table_names() == ["accounts", "alembic_version"]
     finally:
         engine.dispose()
 
@@ -116,7 +131,7 @@ def test_postgresql_connectivity_migrations_and_health(monkeypatch):
         assert engine.dialect.name == "postgresql"
         with engine.connect() as connection:
             assert connection.execute(text("SELECT 1")).scalar_one() == 1
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001_foundation"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002_identity"
         with TestClient(create_app(engine)) as client:
             assert client.get("/api/v1/health").json() == {"status": "ok", "database": "up"}
     finally:

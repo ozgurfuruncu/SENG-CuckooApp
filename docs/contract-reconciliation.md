@@ -1,9 +1,10 @@
 # Contract baseline and later-feature decisions
 
 The current implementation contract is [api/openapi.yaml](../api/openapi.yaml),
-OpenAPI 3.1 / API 0.2.1-draft. The implemented Sprint 1 slice is only GET /health
-relative to server base /api/v1. Runtime schema/body parity and failure responses
-are tested. No business route is mounted and no legacy business table is adopted.
+OpenAPI 3.1 / API 0.2.1-draft. Sprint 1 delivered `GET /health` under `/api/v1`.
+The US-01 branch adds registration, sign-in and caller profile lookup under the
+same base. Its account table is created by an explicit Alembic revision.
+[US-01 implementation and verification](specs/US-01-identity.md)
 
 The old /jobs app, WORKER/ADMIN roles and three-category flow were removed from the
 working tree during authorized cleanup. Their source history and the archived

@@ -39,7 +39,7 @@ if __name__ == "__main__":
         run("up", "--build", "--wait", "--wait-timeout", "180")
         check_http()
         run("exec", "-T", "backend", "alembic", "upgrade", "head")
-        assert scalar("SELECT version_num FROM alembic_version") == "0001_foundation"
+        assert scalar("SELECT version_num FROM alembic_version") == "0002_identity"
         # Test-only table in this explicit isolated project; no production/legacy DB.
         scalar("CREATE TABLE IF NOT EXISTS bootstrap_smoke_probe (id text PRIMARY KEY)")
         scalar(f"INSERT INTO bootstrap_smoke_probe VALUES ('{marker}')")

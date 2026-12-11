@@ -19,6 +19,8 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://cuckoo:${BOOTSTRAP_POSTGRES_PASSWORD:-cuckoo-local-only}@db:5432/cuckoo
+      CUCKOO_JWT_SECRET: ${CUCKOO_JWT_SECRET:-}
+      CUCKOO_CORS_ORIGINS: ${CUCKOO_CORS_ORIGINS:-}
     ports:
       - "127.0.0.1:${BOOTSTRAP_API_PORT:-8000}:8000"
     depends_on:
