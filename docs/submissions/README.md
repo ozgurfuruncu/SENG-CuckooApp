@@ -73,3 +73,34 @@ The same documentation follow-up reconciles the checklist, requirements, issue
 mapping, navigation and closeout guidance. It adds no business implementation or
 new Sprint 1 gate. Its final-head checks and teammate review belong in the PR
 record, without a further commit solely to record that commit's own evidence.
+# Sprint 3 submission and evidence tracking
+
+**Status: In progress — 11 December 2026.** This section tracks the Sprint 3 MVP work and submission evidence. It is not a final submission receipt. No assessed release tag or final acceptance is claimed at this stage.
+
+## Required evidence
+
+| Item | Current evidence / state |
+|---|---|
+| Repository and integration branch | [SENG-CuckooApp](https://github.com/ozgurfuruncu/SENG-CuckooApp), Sprint 3 work on `sprint-3`. |
+| Sprint plan and scope | [Sprint 3 plan](../sprint-3-plan.md) records the proposed MVP scope, WBS, ownership and schedule. |
+| Kickoff and ownership | [PR #46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), merged at `c535a42`. Scrum Master kickoff approval was recorded in a PR comment. This is not a formal GitHub Approved review. |
+| MVP definition | [PR #48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48), merged at `ff4b42c`. The MVP definition was documented; separate team review and approval evidence remains to be recorded. |
+| US-01 UI/API mapping | [PR #47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47), merged at `da2f7dd`. The mapping identifies UI/API mismatches and ten open decisions (D1–D10). Teammate review and decision records are pending. |
+| US-01 frontend implementation | [PR #49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) — open; review and integration status pending. |
+| CI and test reporting | [PR #50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) — open; CI workflow and reporting work is not yet recorded as complete. |
+| Backend and frontend implementation | In progress. Do not treat closed backlog issues or documentation-only PRs as proof that business functionality is implemented. |
+| Test and coverage evidence | Final Sprint 3 test commands, results and coverage report are pending. Existing foundation checks are not evidence that the complete MVP has passed. |
+| Assessed commit and tag | Pending final review, required passing checks and confirmation of the exact assessed commit. |
+| Working application and demo | URL, startup instructions and reproducible demo evidence to be added after verification. |
+| Final submission review | Pending genuine teammate review and recorded submission evidence. |
+
+## Remaining submission actions
+
+- Record the agreed D1–D10 decisions and any resulting OpenAPI or acceptance-criteria changes.
+- Complete the implementation and review of the agreed MVP scope.
+- Verify required CI checks and test/coverage results on the final candidate.
+- Record the final reviewed commit SHA and publish the assessed tag only after the required gates pass.
+- Add the final PR/review links, test reports, CI run, application URL and demo instructions.
+- Coordinate the final submission evidence with Emir (DevOps).
+
+**Important:** This is a progress record only. Update it as evidence becomes available. Do not describe the Sprint 3 MVP as complete until the implementation, review, CI and submission gates have actually passed.
