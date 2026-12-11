@@ -339,12 +339,12 @@ test("an account created but not signed in tells the user to sign in", async () 
 
 // ---------- session ----------
 
-test("restoring an expired session clears it", async () => {
+test("restoring an expired session clears it and reports expiry", async () => {
   const { client } = fakeServer({ status: 401, body: problem(401, "TOKEN_EXPIRED") });
   const { data, store } = memoryStorage({
     [SESSION_KEY]: JSON.stringify({ accessToken: "old", email: "a@b.co" }),
   });
-  assert.equal(await restoreSession(client, store), null);
+  assert.deepEqual(await restoreSession(client, store), { status: "expired" });
   assert.equal(data.size, 0);
 });
 
@@ -353,17 +353,37 @@ test("restoring keeps the session on a network failure and restores a valid one"
   const { data, store } = memoryStorage({
     [SESSION_KEY]: JSON.stringify({ accessToken: "t1", email: "a@b.co" }),
   });
-  assert.equal(await restoreSession(client, store), null);
+  assert.deepEqual(await restoreSession(client, store), {
+    status: "unavailable",
+    error: { code: "UNAVAILABLE", message: MESSAGES.network },
+  });
   assert.equal(data.size, 1);
   const restored = await restoreSession(client, store);
-  assert.equal(restored?.profile.id, "USER-202");
+  assert.equal(restored.status, "signed-in");
+  assert.equal(
+    restored.status === "signed-in" && restored.signedIn.profile.id,
+    "USER-202",
+  );
   assert.equal(calls[1]?.headers["Authorization"], "Bearer t1");
+});
+
+test("restoring keeps the session on a server error or malformed profile", async () => {
+  const { client } = fakeServer(
+    { status: 503, body: problem(503, "UNAVAILABLE") },
+    { status: 200, body: { ...taker, skills: "x" } },
+  );
+  const { data, store } = memoryStorage({
+    [SESSION_KEY]: JSON.stringify({ accessToken: "t1", email: "a@b.co" }),
+  });
+  assert.equal((await restoreSession(client, store)).status, "unavailable");
+  assert.equal((await restoreSession(client, store)).status, "unavailable");
+  assert.equal(data.size, 1);
 });
 
 test("restoring without a stored session makes no request", async () => {
   const { calls, client } = fakeServer();
   const { store } = memoryStorage();
-  assert.equal(await restoreSession(client, store), null);
+  assert.deepEqual(await restoreSession(client, store), { status: "none" });
   assert.equal(calls.length, 0);
 });
 

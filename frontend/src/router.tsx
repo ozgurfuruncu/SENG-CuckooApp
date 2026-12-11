@@ -22,33 +22,15 @@ import {
 } from "./components/cuckoo/list-screens";
 import { TaskDetails } from "./components/cuckoo/task-screens";
 import { Welcome } from "./components/cuckoo/welcome-screen";
-import { useEffect } from "react";
-import { profileToUser, restoreSession } from "./api/identity";
-import { LIVE_IDENTITY, identityClient, sessionStore } from "./api/live";
-import { DemoProvider, useDemo } from "./mock/store";
-
-/** Live mode only: re-reads a stored session after a page reload. */
-function LiveSessionRestore() {
-  const { adoptUser } = useDemo();
-  useEffect(() => {
-    if (!LIVE_IDENTITY) return;
-    let active = true;
-    void restoreSession(identityClient, sessionStore).then((signedIn) => {
-      if (active && signedIn)
-        adoptUser(profileToUser(signedIn.profile, signedIn.session.email));
-    });
-    return () => {
-      active = false;
-    };
-  }, [adoptUser]);
-  return null;
-}
+import { LiveSessionProvider } from "./components/cuckoo/live-session";
+import { DemoProvider } from "./mock/store";
 
 const rootRoute = createRootRoute({
   component: () => (
     <DemoProvider>
-      <LiveSessionRestore />
-      <Outlet />
+      <LiveSessionProvider>
+        <Outlet />
+      </LiveSessionProvider>
     </DemoProvider>
   ),
   notFoundComponent: () => (

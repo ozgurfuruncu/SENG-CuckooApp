@@ -11,11 +11,13 @@ import {
 import type { ReactNode } from "react";
 import mascot from "@/assets/mascot.png";
 import { signOut } from "@/api/identity";
+import { MESSAGES } from "@/api/errors";
 import { LIVE_IDENTITY, sessionStore } from "@/api/live";
 import { cn } from "@/lib/utils";
 import { DEMO_ACCOUNTS, useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
-import { Button, Card } from "./ui";
+import { useLiveSession } from "./live-session";
+import { Button, Card, Notice } from "./ui";
 
 export function Logo({
   light,
@@ -140,6 +142,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { actor, setActorId } = useDemo();
+  const live = useLiveSession();
   const navigate = useNavigate();
   const items: readonly {
     to: (typeof NAV)[Role][number]["to"];
@@ -199,7 +202,24 @@ export function AppShell({
             </Button>
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-8">
-            {!actor ? (
+            {!actor && live.status === "restoring" ? (
+              <Card className="mx-auto max-w-md text-center">
+                <p role="status">Oturumunuz kontrol ediliyor…</p>
+              </Card>
+            ) : !actor && live.status === "unavailable" ? (
+              <Notice
+                tone="error"
+                title="Oturumunuz doğrulanamadı"
+                className="mx-auto max-w-md"
+                action={
+                  <Button variant="outline" size="sm" onClick={live.retry}>
+                    Tekrar dene
+                  </Button>
+                }
+              >
+                {MESSAGES.network}
+              </Notice>
+            ) : !actor ? (
               <SignedOutGate />
             ) : actor.role !== role ? (
               <WrongRole role={role} />

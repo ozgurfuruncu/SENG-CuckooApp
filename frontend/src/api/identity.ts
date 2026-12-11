@@ -108,17 +108,34 @@ export async function signUp(
       };
 }
 
+/**
+ * What a page load found in the stored session. `expired` (401) has already cleared the
+ * record; `unavailable` (network, server or malformed response) keeps it for a retry.
+ */
+export type RestoreOutcome =
+  | { status: "none" }
+  | { status: "signed-in"; signedIn: SignedIn }
+  | { status: "expired" }
+  | { status: "unavailable"; error: ApiError };
+
 /** Re-reads the stored session on page load. An expired or rejected token is discarded. */
 export async function restoreSession(
   client: IdentityClient,
   store: SessionStore,
-): Promise<SignedIn | null> {
+): Promise<RestoreOutcome> {
   const session = store.read();
-  if (!session) return null;
+  if (!session) return { status: "none" };
   const me = await client.getMyProfile(session.accessToken);
-  if (me.ok) return { profile: me.data, session };
-  if (me.failure.kind === "http" && me.failure.status === 401) store.clear();
-  return null;
+  if (me.ok)
+    return { status: "signed-in", signedIn: { profile: me.data, session } };
+  if (me.failure.kind === "http" && me.failure.status === 401) {
+    store.clear();
+    return { status: "expired" };
+  }
+  return {
+    status: "unavailable",
+    error: toUiError("getMyProfile", me.failure),
+  };
 }
 
 export function signOut(store: SessionStore): void {

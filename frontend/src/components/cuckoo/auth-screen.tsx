@@ -8,6 +8,7 @@ import { CITIES } from "@/mock/seed";
 import { useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
 import { Feedback, useFeedback } from "./form-feedback";
+import { useLiveSession } from "./live-session";
 import { DemoBar, DemoEntryButtons, Logo, backLinkClass } from "./shell";
 import { Button, Field, Notice, inputClass } from "./ui";
 
@@ -15,6 +16,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const { run, setActorId, adoptUser } = useDemo();
   const navigate = useNavigate();
   const feedback = useFeedback();
+  const live = useLiveSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role | "">("");
@@ -40,6 +42,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
         return;
       }
       feedback.clear();
+      live.clearNotice();
       setPassword("");
       adoptUser(
         profileToUser(result.data.profile, result.data.session.email),
@@ -98,6 +101,11 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             }
           }}
         >
+          {LIVE_IDENTITY && !signup && live.notice && (
+            <Notice tone="warning" title="Tekrar giriş yapın">
+              {live.notice}
+            </Notice>
+          )}
           {!LIVE_IDENTITY && (
             <Notice title="Demo hesabı">
               Bu demo için örnek e-posta adresi ve parola kullanın.
