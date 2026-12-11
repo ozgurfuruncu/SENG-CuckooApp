@@ -24,7 +24,27 @@ course demo; a custom value must be URL-safe because it appears in DATABASE_URL.
 
 ### Test the live identity endpoints from a local frontend
 
-Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the ignored
+The web demo keeps the in-memory mock for sign-up and sign-in unless it is
+built or served with `VITE_IDENTITY_API=live`. In live mode the demo account
+selector and demo entry buttons are hidden; the API session decides the role.
+
+Recommended (same origin, no CORS): start the backend, for example with
+`docker compose up --build --wait backend`, then from `frontend/` run
+
+```sh
+VITE_IDENTITY_API=live npm run dev
+```
+
+(PowerShell: `$env:VITE_IDENTITY_API="live"; npm run dev`) and open
+http://localhost:5173 (stop the Compose `frontend` service first if it holds that port).
+The browser calls `/api/v1`, and the Vite dev and preview servers proxy `/api`
+to `http://localhost:8000`. Set `CUCKOO_API_PROXY_TARGET` to proxy elsewhere,
+such as a different `BOOTSTRAP_API_PORT`.
+After `npm run build`, `npm run test:browser` also builds a live bundle and checks
+sign-in gating and session restore against a stubbed `/api/v1` (`live-desktop`).
+
+Alternative (direct cross-origin calls): set
+`VITE_API_BASE_URL=http://localhost:8000/api/v1` in the ignored
 `frontend/.env` before starting Vite. For a browser served at
 `http://localhost:5173`, set `CUCKOO_CORS_ORIGINS=http://localhost:5173` in the
 repository-root `.env` or shell and recreate the backend. For native FastAPI,

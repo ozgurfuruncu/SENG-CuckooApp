@@ -1,6 +1,6 @@
 // Browser wiring for the live identity API. Off by default: the Sprint 2 mock stays
-// in charge until VITE_IDENTITY_API=live. The API base URL and the proxy/CORS setup
-// are still a team decision; VITE_API_BASE_URL defaults to same-origin /api/v1.
+// in charge until VITE_IDENTITY_API=live. VITE_API_BASE_URL defaults to same-origin
+// /api/v1, which vite.config.js proxies to the backend (see docs/development.md).
 import { createIdentityClient } from "./client.ts";
 import { createSessionStore } from "./session.ts";
 
