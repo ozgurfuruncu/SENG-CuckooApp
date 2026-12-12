@@ -1,10 +1,16 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, Plus } from "lucide-react";
 import { useState } from "react";
+import { MESSAGES, toUiError } from "@/api/errors";
+import { profileToUser } from "@/api/identity";
+import { LIVE_IDENTITY, identityClient, sessionStore } from "@/api/live";
+import type { ProfileUpdate } from "@/api/types";
+import { workflow } from "@/api/workflow";
 import { createTask, updateMyProfile, type CreateTaskInput } from "@/mock/api";
 import { CITIES } from "@/mock/seed";
 import { useDemo } from "@/mock/store";
 import { Feedback, useFeedback } from "./form-feedback";
+import { useLiveSession } from "./live-session";
 import { AppShell, PageHeader, backLinkClass } from "./shell";
 import { Button, Field, inputClass } from "./ui";
 
@@ -12,6 +18,7 @@ export function CreateTaskScreen() {
   const { actor, run } = useDemo();
   const navigate = useNavigate();
   const feedback = useFeedback();
+  const [pending, setPending] = useState(false);
   const [form, setForm] = useState<CreateTaskInput>({
     title: "",
     description: "",
@@ -54,15 +61,48 @@ export function CreateTaskScreen() {
       <form
         noValidate
         className="mx-auto max-w-xl space-y-5"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (!actor) return;
-          const r = run((s) => createTask(s, actor.id, form));
-          feedback.accept(r);
-          if (r.ok)
+          if (!actor || pending) return;
+          if (LIVE_IDENTITY) {
+            if (form.category !== "VEHICLE_PHOTO_CHECK") {
+              feedback.accept({ ok: false, error: {
+                code: "VALIDATION_ERROR", message: MESSAGES.fixFields,
+                fields: { category: "Görev kategorisini seçin." },
+              } });
+              return;
+            }
+            if (form.proposedCompensation.trim() === "") {
+              feedback.accept({ ok: false, error: {
+                code: "VALIDATION_ERROR", message: MESSAGES.fixFields,
+                fields: { proposedCompensation: "Önerilen tutarı girin." },
+              } });
+              return;
+            }
+            setPending(true);
+            try {
+              const result = await workflow.create({
+                ...form,
+                category: form.category,
+                proposedCompensation: Number(form.proposedCompensation),
+                requestedBy: form.requestedBy ? new Date(form.requestedBy).toISOString() : null,
+              });
+              if (!result.ok) {
+                feedback.accept({ ok: false, error: toUiError(result.failure) });
+                return;
+              }
+              void navigate({ to: "/employer/tasks/$taskId", params: { taskId: result.data.id } });
+            } finally {
+              setPending(false);
+            }
+            return;
+          }
+          const result = run((s) => createTask(s, actor.id, form));
+          feedback.accept(result);
+          if (result.ok)
             navigate({
               to: "/employer/tasks/$taskId",
-              params: { taskId: r.data.id },
+              params: { taskId: result.data.id },
             });
         }}
       >
@@ -174,8 +214,8 @@ export function CreateTaskScreen() {
             </p>
           )}
         </div>
-        <Button type="submit" className="w-full">
-          <Plus /> Görevi yayınla
+        <Button type="submit" className="w-full" disabled={pending}>
+          <Plus /> {pending ? "Gönderiliyor…" : "Görevi yayınla"}
         </Button>
       </form>
     </AppShell>
@@ -196,20 +236,94 @@ export function ProfileScreen({
   );
 }
 function ProfileForm() {
-  const { actor, run } = useDemo();
+  const { actor, run, adoptUser, setActorId } = useDemo();
+  const live = useLiveSession();
+  const navigate = useNavigate();
   const feedback = useFeedback();
+  const [pending, setPending] = useState(false);
   const [form, setForm] = useState({
     operatingCity: actor?.operatingCity ?? "",
     occupation: actor?.occupation ?? "",
     skills: actor?.skills ?? "",
   });
   const fields = feedback.error?.fields;
+  const cityControl = {
+    id: "operatingCity",
+    className: inputClass,
+    value: form.operatingCity,
+    "aria-invalid": !!fields?.["operatingCity"],
+    "aria-describedby": fields?.["operatingCity"] ? "operatingCity-error" : "operatingCity-hint",
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      setForm((f) => ({ ...f, operatingCity: e.target.value }));
+    },
+  };
+
+  async function saveLiveProfile() {
+    if (!actor) return;
+    const session = sessionStore.read();
+    if (!session) {
+      setActorId(null);
+      await navigate({ to: "/signin", replace: true });
+      return;
+    }
+    const update: ProfileUpdate = {};
+    const errors: Record<string, string> = {};
+    if (form.operatingCity !== (actor.operatingCity ?? "")) {
+      const city = form.operatingCity.trim();
+      if (form.operatingCity && (city.length < 2 || city.length > 100))
+        errors["operatingCity"] = "Çalışma şehri 2–100 karakter olmalı.";
+      update.operatingCity = city || null;
+    }
+    if (form.occupation !== (actor.occupation ?? "")) {
+      const occupation = form.occupation.trim();
+      if (occupation.length > 100) errors["occupation"] = "Meslek alanı en fazla 100 karakter olmalı.";
+      update.occupation = occupation || null;
+    }
+    if (form.skills !== (actor.skills ?? "")) {
+      const skills = form.skills.split(/[,\n]/u).map((skill) => skill.trim()).filter(Boolean);
+      if (skills.length > 10 || skills.some((skill) => skill.length > 60))
+        errors["skills"] = "En fazla 10 beceri girin. Her beceri en fazla 60 karakter olmalı.";
+      update.skills = skills;
+    }
+    if (Object.keys(errors).length) {
+      feedback.accept({ ok: false, error: { code: "VALIDATION_ERROR", message: MESSAGES.fixFields, fields: errors } });
+      return;
+    }
+
+    setPending(true);
+    try {
+      const result = await identityClient.updateMyProfile(session.accessToken, update);
+      if (sessionStore.read()?.accessToken !== session.accessToken) return;
+      if (!result.ok) {
+        feedback.accept({ ok: false, error: toUiError(result.failure) });
+        if (result.failure.kind === "http" && result.failure.status === 401) live.retry();
+        return;
+      }
+      const updated = profileToUser(result.data, session.email);
+      adoptUser(updated);
+      setForm({
+        operatingCity: updated.operatingCity ?? "",
+        occupation: updated.occupation ?? "",
+        skills: updated.skills ?? "",
+      });
+      feedback.accept({ ok: true }, "Profil kaydedildi.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <form
       className="mx-auto max-w-xl space-y-5"
       noValidate
+      aria-busy={pending}
       onSubmit={(e) => {
         e.preventDefault();
+        if (pending) return;
+        if (LIVE_IDENTITY) {
+          void saveLiveProfile();
+          return;
+        }
         if (actor)
           feedback.accept(
             run((s) => updateMyProfile(s, actor.id, form)),
@@ -235,19 +349,16 @@ function ProfileForm() {
         hint="Başvuru yapabilmek için çalışma şehrinizi belirtin."
         error={fields?.["operatingCity"]}
       >
-        <select
-          id="operatingCity"
-          className={inputClass}
-          value={form.operatingCity}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, operatingCity: e.target.value }))
-          }
-        >
-          <option value="">Belirtilmedi</option>
-          {CITIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        {LIVE_IDENTITY ? (
+          <input {...cityControl} type="text" maxLength={100} autoComplete="address-level2" />
+        ) : (
+          <select {...cityControl}>
+            <option value="">Belirtilmedi</option>
+            {CITIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        )}
       </Field>
       <Field
         id="occupation"
@@ -288,8 +399,8 @@ function ProfileForm() {
           onChange={(e) => setForm((f) => ({ ...f, skills: e.target.value }))}
         />
       </Field>
-      <Button type="submit">
-        <Check /> Profili kaydet
+      <Button type="submit" disabled={pending}>
+        <Check /> {pending ? "Gönderiliyor…" : "Profili kaydet"}
       </Button>
     </form>
   );

@@ -1,8 +1,8 @@
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import Column, MetaData, String, Table, Text
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from sqlalchemy import JSON, Column, MetaData, String, Table, Text
 
 
 class Role(StrEnum):
@@ -31,6 +31,17 @@ class Profile(BaseModel):
     selfDeclared: Literal[True]
 
 
+class ProfileUpdate(BaseModel):
+    operating_city: str | None = Field(default=None, min_length=2, max_length=100, alias="operatingCity")
+    occupation: str | None = Field(default=None, max_length=100)
+    skills: list[Annotated[str, Field(max_length=60)]] = Field(default_factory=list, max_length=10)
+
+    @field_validator("operating_city", mode="before")
+    @classmethod
+    def trim_operating_city(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
 class AccessToken(BaseModel):
     accessToken: str
     tokenType: Literal["bearer"]
@@ -44,4 +55,6 @@ accounts = Table(
     Column("password_hash", Text, nullable=False),
     Column("role", String(10), nullable=False),
     Column("operating_city", String(100)),
+    Column("occupation", String(100)),
+    Column("skills", JSON, nullable=False, server_default="[]"),
 )

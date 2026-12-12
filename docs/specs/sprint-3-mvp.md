@@ -12,6 +12,9 @@ capacity-dependent and use their own issues if scheduled. Email confirmation is
 deferred. All profile attributes remain self-declared.
 [Sprint plan](../sprint-3-plan.md) · [Issue index](../issue-index.md)
 
+[PR #52 technical confirmations](sprint-3-technical-confirmations.md) record
+the implementation choices for US-01–07 and the remaining evidence decisions.
+
 ## Shared contract and handoff
 
 Use API `0.2.1-draft` at Sprint 3 base `c535a42` as the starting contract.

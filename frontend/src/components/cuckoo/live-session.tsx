@@ -12,17 +12,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { MESSAGES } from "@/api/errors";
 import { profileToUser, restoreSession } from "@/api/identity";
 import { LIVE_IDENTITY, identityClient, sessionStore } from "@/api/live";
 import { useDemo } from "@/mock/store";
 
 export type LiveRestoreStatus = "idle" | "restoring" | "unavailable";
+type SignInNotice = "expired" | "registered";
 
 interface LiveSessionCtx {
   status: LiveRestoreStatus;
-  /** Shown on the sign-in screen, e.g. after an expired session. */
-  notice: string | null;
+  notice: SignInNotice | null;
+  showRegistrationNotice: () => void;
   clearNotice: () => void;
   retry: () => void;
 }
@@ -30,6 +30,7 @@ interface LiveSessionCtx {
 const Ctx = createContext<LiveSessionCtx>({
   status: "idle",
   notice: null,
+  showRegistrationNotice: () => {},
   clearNotice: () => {},
   retry: () => {},
 });
@@ -42,7 +43,7 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<LiveRestoreStatus>(
     LIVE_IDENTITY ? "restoring" : "idle",
   );
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<SignInNotice | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -65,7 +66,7 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
           setStatus("idle");
           break;
         case "expired":
-          setNotice(MESSAGES.sessionExpired);
+          setNotice("expired");
           setStatus("idle");
           void navigateRef.current({ to: "/signin", replace: true });
           break;
@@ -80,10 +81,11 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   }, [adoptUser, attempt]);
 
   const clearNotice = useCallback(() => setNotice(null), []);
+  const showRegistrationNotice = useCallback(() => setNotice("registered"), []);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const value = useMemo(
-    () => ({ status, notice, clearNotice, retry }),
-    [status, notice, clearNotice, retry],
+    () => ({ status, notice, showRegistrationNotice, clearNotice, retry }),
+    [status, notice, showRegistrationNotice, clearNotice, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

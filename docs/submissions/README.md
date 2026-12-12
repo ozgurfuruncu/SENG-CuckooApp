@@ -152,3 +152,27 @@ and protected `main` was at `e713829`. Both were ancestors of the candidate.
   checks before merging. Retire the sprint and feature branches only after
   confirming that their current tips are included in `develop` and their open
   PRs have been accounted for. Reserve the assessed tag for a reviewed submission.
+
+### PR #52 follow-up
+
+[PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52) now carries
+US-02–07. The live API and browser support profile edits, task posting and
+discovery, applications, assignment and simulated holds. D7 redirects
+successful live signup to sign-in, and D10 maps stable API error codes to
+Turkish messages. The city is optional at signup and required before a task
+taker applies under the current contract. D9 remains open with Elif.
+[Technical confirmations](../specs/sprint-3-technical-confirmations.md) ·
+[Live Compose setup](../development.md)
+
+| Verification | Result |
+| --- | --- |
+| Backend and live HTTP with isolated PostgreSQL | 68 passed, 1 failed, 97.93% backend line coverage across the combined suite. The remaining acceptance case reaches the unimplemented review route and receives `404`. |
+| Backend command | `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -q -ra` with both `BOOTSTRAP_TEST_DATABASE_URL` and `CUCKOO_MVP_API_URL` set. |
+| Live browser and persistence | In separate Chrome sessions against Docker Compose, both roles registered and signed in. The task taker updated their city, found a posted task and applied. The employer selected the applicant and recorded the simulated hold. Reloading the task-taker page showed their assignment. A PostgreSQL query confirmed `ASSIGNED`, `HELD_SIMULATED` and one application. |
+| Frontend and contract | `npm test` passed 34 frontend tests, the frontend build passed, and OpenAPI lint and all 7 contract tests passed. |
+
+Coverage from the combined suite is evidence for the implemented backend.
+Unit-only coverage and the full live MVP journey still need verification.
+US-08–10 and US-13 need agreement on the live evidence contract before the
+remaining routes can ship. Final teammate review, the assessed tag and the
+submission links remain open.

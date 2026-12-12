@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, LogIn } from "lucide-react";
 import { useState } from "react";
+import { MESSAGES } from "@/api/errors";
 import { profileToUser, signIn, signUp } from "@/api/identity";
 import { LIVE_IDENTITY, identityClient, sessionStore } from "@/api/live";
 import { createSession, registerUser } from "@/mock/api";
@@ -23,20 +24,39 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const [city, setCity] = useState("");
   const [pending, setPending] = useState(false);
   const fields = feedback.error?.fields;
+  const cityProps = {
+    id: "registration-city",
+    className: inputClass,
+    value: city,
+    "aria-invalid": !!fields?.["operatingCity"],
+    "aria-describedby": fields?.["operatingCity"]
+      ? "registration-city-error"
+      : undefined,
+  };
   const goToDashboard = (r: Role) =>
     navigate({ to: r === "EMPLOYER" ? "/employer" : "/taker" });
 
   async function submitLive() {
     setPending(true);
     try {
-      const result = signup
-        ? await signUp(identityClient, sessionStore, {
-            email,
-            password,
-            role,
-            operatingCity: city,
-          })
-        : await signIn(identityClient, sessionStore, { email, password });
+      if (signup) {
+        const result = await signUp(identityClient, {
+          email,
+          password,
+          role,
+          operatingCity: city,
+        });
+        if (!result.ok) {
+          feedback.accept(result);
+          return;
+        }
+        feedback.clear();
+        setPassword("");
+        live.showRegistrationNotice();
+        await navigate({ to: "/signin", replace: true });
+        return;
+      }
+      const result = await signIn(identityClient, sessionStore, { email, password });
       if (!result.ok) {
         feedback.accept({ ok: false, error: result.error });
         return;
@@ -101,10 +121,13 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             }
           }}
         >
-          {LIVE_IDENTITY && !signup && live.notice && (
+          {LIVE_IDENTITY && !signup && live.notice === "expired" && (
             <Notice tone="warning" title="Tekrar giriş yapın">
-              {live.notice}
+              {MESSAGES.sessionExpired}
             </Notice>
+          )}
+          {LIVE_IDENTITY && !signup && live.notice === "registered" && (
+            <Notice tone="success" title={MESSAGES.registered} />
           )}
           {!LIVE_IDENTITY && (
             <Notice title="Demo hesabı">
@@ -164,23 +187,23 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
                 optional
                 error={fields?.["operatingCity"]}
               >
-                <select
-                  id="registration-city"
-                  className={inputClass}
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  aria-invalid={!!fields?.["operatingCity"]}
-                  aria-describedby={
-                    fields?.["operatingCity"]
-                      ? "registration-city-error"
-                      : undefined
-                  }
-                >
-                  <option value="">Belirtilmedi</option>
-                  {CITIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                {LIVE_IDENTITY ? (
+                  <input
+                    {...cityProps}
+                    type="text"
+                    minLength={2}
+                    maxLength={100}
+                    autoComplete="address-level2"
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                ) : (
+                  <select {...cityProps} onChange={(e) => setCity(e.target.value)}>
+                    <option value="">Belirtilmedi</option>
+                    {CITIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                )}
               </Field>
             </>
           )}
@@ -190,7 +213,11 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
           </Button>
         </form>
         <p className="my-5 text-center text-sm text-muted-foreground">
-          {signup ? "Demo hesabınız var mı?" : "Cuckoo’ya yeni mi geldiniz?"}{" "}
+          {signup
+            ? LIVE_IDENTITY
+              ? "Hesabınız var mı?"
+              : "Demo hesabınız var mı?"
+            : "Cuckoo’ya yeni mi geldiniz?"}{" "}
           <Link
             to={signup ? "/signin" : "/signup"}
             className="font-bold text-primary"

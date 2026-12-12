@@ -25,7 +25,7 @@ const json = (route: Route, status: number, body: unknown) =>
   });
 
 /**
- * Stubs the three US-01 operations under same-origin /api/v1.
+ * Stubs the live sign-in, profile and initial dashboard requests.
  * `me` is read on every GET /me, so a test can change it between page loads.
  */
 export async function fakeIdentityApi(page: Page, initial: MeReply) {
@@ -45,6 +45,8 @@ export async function fakeIdentityApi(page: Page, initial: MeReply) {
         });
       return json(route, 200, profile(api.me));
     }
+    if (path.endsWith("/tasks") && route.request().method() === "GET")
+      return json(route, 200, []);
     return json(route, 404, { title: "Not Found", status: 404, code: "NOT_FOUND" });
   });
   return api;

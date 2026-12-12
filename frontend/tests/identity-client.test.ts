@@ -115,6 +115,23 @@ test("client posts JSON to the contract paths and sends the bearer token to /me"
   assert.equal(calls[2]?.body, undefined);
 });
 
+test("profile update preserves omitted fields and sends explicit clears to PATCH /me", async () => {
+  const profile = { ...taker, operatingCity: null, skills: [] };
+  const { calls, client } = fakeServer({ status: 200, body: profile });
+  const result = await client.updateMyProfile("jwt-abc", { operatingCity: null, skills: [] });
+  assert.deepEqual(result, { ok: true, data: profile });
+  assert.deepEqual(calls, [{
+    url: `${BASE}/me`,
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: "Bearer jwt-abc",
+    },
+    body: { operatingCity: null, skills: [] },
+  }]);
+});
+
 test("client returns the problem body on an error status", async () => {
   const { client } = fakeServer({ status: 409, body: problem(409, "EMAIL_TAKEN") });
   const result = await client.registerUser({
@@ -182,25 +199,22 @@ test("client rejects a malformed profile instead of passing it to the adapter", 
 
 // ---------- error mapping ----------
 
-test("maps statuses to Turkish UI errors without exposing server text", () => {
-  const http = (status: number) =>
-    ({ kind: "http", status, problem: problem(status, "X") }) as const;
-  assert.equal(toUiError("createSession", http(401)).message, MESSAGES.badCredentials);
-  assert.equal(toUiError("getMyProfile", http(401)).message, MESSAGES.sessionExpired);
-  assert.equal(toUiError("registerUser", http(400)).code, "VALIDATION_ERROR");
-  assert.equal(toUiError("registerUser", http(422)).code, "VALIDATION_ERROR");
-  assert.deepEqual(toUiError("registerUser", http(409)), {
+test("maps known Problem codes to Turkish UI errors without exposing server text", () => {
+  const http = (status: number, code: string) =>
+    ({ kind: "http", status, problem: problem(status, code) }) as const;
+  assert.equal(toUiError(http(401, "INVALID_CREDENTIALS")).message, MESSAGES.badCredentials);
+  assert.equal(toUiError(http(401, "AUTHENTICATION_REQUIRED")).message, MESSAGES.sessionExpired);
+  assert.equal(toUiError(http(400, "INVALID_INPUT")).code, "VALIDATION_ERROR");
+  assert.deepEqual(toUiError(http(409, "EMAIL_ALREADY_REGISTERED")), {
     code: "CONFLICT",
     message: MESSAGES.duplicateEmail,
     fields: { email: MESSAGES.duplicateEmailField },
   });
-  assert.equal(toUiError("getMyProfile", http(403)).code, "FORBIDDEN");
-  assert.equal(toUiError("getMyProfile", http(500)).message, MESSAGES.server);
-  assert.equal(toUiError("createSession", { kind: "network" }).message, MESSAGES.network);
-  for (const status of [400, 401, 403, 409, 422, 500]) {
-    const message = toUiError("registerUser", http(status)).message;
-    assert.ok(!message.includes("Server"), `status ${status} leaked server text`);
-  }
+  assert.equal(toUiError(http(403, "FORBIDDEN")).code, "FORBIDDEN");
+  assert.equal(toUiError({ kind: "network" }).message, MESSAGES.network);
+  for (const status of [400, 401, 403, 409, 422, 500])
+    assert.equal(toUiError(http(status, "UNKNOWN")).message, MESSAGES.unexpected);
+  assert.equal(toUiError({ kind: "http", status: 500, problem: null }).message, MESSAGES.unexpected);
 });
 
 // ---------- sign-in ----------
@@ -261,16 +275,11 @@ test("sign-in validates fields locally without calling the API", async () => {
 
 // ---------- sign-up ----------
 
-test("sign-up registers, signs in and sends a null city when none is chosen", async () => {
-  const { calls, client } = fakeServer(
-    { status: 201, body: taker },
-    { status: 200, body: token },
-    { status: 200, body: taker },
-  );
-  const { store } = memoryStorage();
-  const result = await signUp(client, store, signUpInput);
+test("sign-up registers without calling sign-in and sends a null city when empty", async () => {
+  const { calls, client } = fakeServer({ status: 201, body: taker });
+  const result = await signUp(client, signUpInput);
   assert.ok(result.ok);
-  assert.equal(result.data.profile.role, "TASK_TAKER");
+  assert.equal(result.data.role, "TASK_TAKER");
   assert.deepEqual(calls[0]?.body, {
     email: "new@cuckoo.test",
     password: "long-enough",
@@ -279,28 +288,24 @@ test("sign-up registers, signs in and sends a null city when none is chosen", as
   });
   assert.deepEqual(
     calls.map((c) => c.url.replace(BASE, "")),
-    ["/auth/register", "/auth/login", "/me"],
+    ["/auth/register"],
   );
-  assert.equal(store.read()?.accessToken, "jwt-abc");
 });
 
 test("duplicate email marks the email field and does not sign in", async () => {
   const { calls, client } = fakeServer({
     status: 409,
-    body: problem(409, "EMAIL_TAKEN"),
+    body: problem(409, "EMAIL_ALREADY_REGISTERED"),
   });
-  const { data, store } = memoryStorage();
-  const result = await signUp(client, store, signUpInput);
+  const result = await signUp(client, signUpInput);
   assert.equal(result.ok, false);
   assert.equal(result.ok ? "" : result.error.fields?.["email"], MESSAGES.duplicateEmailField);
   assert.equal(calls.length, 1);
-  assert.equal(data.size, 0);
 });
 
 test("a server 400 on sign-up is one form-level error", async () => {
-  const { client } = fakeServer({ status: 400, body: problem(400, "INVALID_ROLE") });
-  const { store } = memoryStorage();
-  const result = await signUp(client, store, signUpInput);
+  const { client } = fakeServer({ status: 400, body: problem(400, "INVALID_INPUT") });
+  const result = await signUp(client, signUpInput);
   assert.deepEqual(result, {
     ok: false,
     error: { code: "VALIDATION_ERROR", message: MESSAGES.rejected },
@@ -309,8 +314,7 @@ test("a server 400 on sign-up is one form-level error", async () => {
 
 test("sign-up rejects invalid input before any request", async () => {
   const { calls, client } = fakeServer();
-  const { store } = memoryStorage();
-  const result = await signUp(client, store, {
+  const result = await signUp(client, {
     email: "bad",
     password: "short",
     role: "",
@@ -326,15 +330,15 @@ test("sign-up rejects invalid input before any request", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("an account created but not signed in tells the user to sign in", async () => {
-  const { client } = fakeServer({ status: 201, body: taker }, "network");
-  const { data, store } = memoryStorage();
-  const result = await signUp(client, store, signUpInput);
-  assert.deepEqual(result, {
-    ok: false,
-    error: { code: "UNAVAILABLE", message: MESSAGES.registeredButSignInFailed },
+test("sign-up accepts a bounded free-text city and trims surrounding whitespace", async () => {
+  const { calls, client } = fakeServer({ status: 201, body: taker });
+  assert.equal((await signUp(client, { ...signUpInput, operatingCity: "  Ürgüp  " })).ok, true);
+  assert.deepEqual(calls[0]?.body, {
+    email: "new@cuckoo.test",
+    password: "long-enough",
+    role: "TASK_TAKER",
+    operatingCity: "Ürgüp",
   });
-  assert.equal(data.size, 0);
 });
 
 // ---------- session ----------

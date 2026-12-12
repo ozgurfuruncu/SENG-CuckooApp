@@ -1,13 +1,12 @@
-// HTTP client for the three US-01 operations. `fetch` is injectable so tests run without a server.
+// HTTP client for identity and profile. `fetch` is injectable for tests.
 import type {
   AccessToken,
   LoginRequest,
   Problem,
   Profile,
+  ProfileUpdate,
   RegisterRequest,
 } from "./types.ts";
-
-export type Operation = "registerUser" | "createSession" | "getMyProfile";
 
 export type ClientFailure =
   | { kind: "http"; status: number; problem: Problem | null }
@@ -22,6 +21,7 @@ export interface IdentityClient {
   registerUser(body: RegisterRequest): Promise<ClientResult<Profile>>;
   createSession(body: LoginRequest): Promise<ClientResult<AccessToken>>;
   getMyProfile(accessToken: string): Promise<ClientResult<Profile>>;
+  updateMyProfile(accessToken: string, body: ProfileUpdate): Promise<ClientResult<Profile>>;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -72,16 +72,18 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-export function createIdentityClient({
-  baseUrl,
-  fetch: fetchImpl = (input, init) => globalThis.fetch(input, init),
-}: {
+interface ApiOptions {
   baseUrl: string;
   fetch?: typeof fetch;
-}): IdentityClient {
+}
+
+export function createApiRequest({
+  baseUrl,
+  fetch: fetchImpl = (input, init) => globalThis.fetch(input, init),
+}: ApiOptions) {
   const root = baseUrl.replace(/\/+$/u, "");
 
-  async function request<T>(
+  return async function request<T>(
     path: string,
     init: RequestInit,
     guard: (v: unknown) => v is T,
@@ -108,17 +110,21 @@ export function createIdentityClient({
           ok: false,
           failure: { kind: "invalid-response", status: response.status },
         };
-  }
+  };
+}
 
-  const post = (body: unknown): RequestInit => ({
-    method: "POST",
+export function createIdentityClient(options: ApiOptions): IdentityClient {
+  const request = createApiRequest(options);
+
+  const json = (method: "POST" | "PATCH", body: unknown) => ({
+    method,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
   });
 
   return {
-    registerUser: (body) => request("/auth/register", post(body), isProfile),
-    createSession: (body) => request("/auth/login", post(body), isAccessToken),
+    registerUser: (body) => request("/auth/register", json("POST", body), isProfile),
+    createSession: (body) => request("/auth/login", json("POST", body), isAccessToken),
     getMyProfile: (accessToken) =>
       request(
         "/me",
@@ -130,5 +136,12 @@ export function createIdentityClient({
         },
         isProfile,
       ),
+    updateMyProfile(accessToken, body) {
+      const options = json("PATCH", body);
+      return request("/me", {
+        ...options,
+        headers: { ...options.headers, Authorization: `Bearer ${accessToken}` },
+      }, isProfile);
+    },
   };
 }

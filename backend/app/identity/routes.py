@@ -4,11 +4,11 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import InvalidTokenError
-from sqlalchemy import insert, select
+from sqlalchemy import Row, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..foundation.problems import Problem, problem_spec
-from .account import AccessToken, LoginRequest, Profile, RegisterRequest, Role, accounts
+from .account import AccessToken, LoginRequest, Profile, ProfileUpdate, RegisterRequest, Role, accounts
 from .security import decode_token, dummy_hash, encode_token, password_hash
 
 
@@ -16,6 +16,7 @@ router = APIRouter()
 bearer = HTTPBearer(scheme_name="BearerAuth", bearerFormat="JWT", auto_error=False)
 bad_request = problem_spec("Invalid request fields or input")
 unauthorized = problem_spec("Authentication required or invalid")
+profile_columns = (accounts.c.id, accounts.c.role, accounts.c.operating_city, accounts.c.occupation, accounts.c.skills)
 
 
 def require_role(profile: Profile, expected_role: Role) -> None:
@@ -25,6 +26,13 @@ def require_role(profile: Profile, expected_role: Role) -> None:
 
 def authentication_required() -> Problem:
     return Problem(401, "AUTHENTICATION_REQUIRED", "Authentication required or invalid", {"WWW-Authenticate": "Bearer"})
+
+
+def profile_from_account(account: Row) -> Profile:
+    return Profile(
+        id=account.id, role=account.role, operatingCity=account.operating_city,
+        occupation=account.occupation, skills=account.skills, selfDeclared=True,
+    )
 
 
 def current_profile(
@@ -39,11 +47,11 @@ def current_profile(
         raise authentication_required() from exc
     with request.app.state.database_engine.connect() as connection:
         account = connection.execute(
-            select(accounts.c.id, accounts.c.role, accounts.c.operating_city).where(accounts.c.id == account_id),
+            select(*profile_columns).where(accounts.c.id == account_id),
         ).one_or_none()
     if account is None:
         raise authentication_required()
-    return Profile(id=account.id, role=account.role, operatingCity=account.operating_city, selfDeclared=True)
+    return profile_from_account(account)
 
 
 @router.post(
@@ -94,3 +102,22 @@ def login(request: Request, body: LoginRequest) -> AccessToken:
 )
 def get_me(profile: Annotated[Profile, Depends(current_profile)]) -> Profile:
     return profile
+
+
+@router.patch(
+    "/me", tags=["Profiles"], operation_id="updateMyProfile",
+    summary="Update operating city and optional self-declared attributes",
+    description="Occupation and skill tags are self-declared and not verified credentials.",
+    response_description="Updated profile", responses={400: bad_request, 401: unauthorized},
+)
+def update_me(request: Request, profile: Annotated[Profile, Depends(current_profile)], body: ProfileUpdate) -> Profile:
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        return profile
+    with request.app.state.database_engine.begin() as connection:
+        account = connection.execute(
+            update(accounts).where(accounts.c.id == profile.id).values(**changes).returning(*profile_columns),
+        ).one_or_none()
+    if account is None:
+        raise authentication_required()
+    return profile_from_account(account)

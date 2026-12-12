@@ -98,7 +98,10 @@ paths:
       tags: [Profiles]
       operationId: updateMyProfile
       summary: Update operating city and optional self-declared attributes
-      description: Occupation and skill tags are self-declared and not verified credentials.
+      description: >-
+        Both supported roles update only their own self-declared profile. Omitted
+        fields keep their values. Null clears nullable fields and an empty skills
+        array clears skills. The operating city is trimmed before validation.
       requestBody:
         required: true
         content:
@@ -119,6 +122,11 @@ paths:
       tags: [Tasks]
       operationId: listTasks
       summary: Browse tasks by city and supported category
+      description: >-
+        Employers see their own tasks. Task takers see open listings and tasks
+        assigned to them. Provided filters are combined. City matching trims
+        surrounding whitespace and is case-insensitive. Omitting status keeps
+        all statuses visible to the caller under these rules.
       parameters:
         - in: query
           name: city
@@ -146,7 +154,12 @@ paths:
       tags: [Tasks]
       operationId: createTask
       summary: Create a bounded vehicle photo-check task
-      description: Only EMPLOYER accounts may create tasks.
+      description: >-
+        Only EMPLOYER accounts may create tasks. The authenticated employer owns
+        the task. Initial status is OPEN, simulated payment status is NOT_HELD
+        and assignedWorkerId is null. Required text contains a non-whitespace
+        character. Unknown request fields are ignored. Client-supplied ownership
+        or lifecycle fields cannot override server-owned values.
       requestBody:
         required: true
         content:
@@ -168,6 +181,10 @@ paths:
       tags: [Tasks]
       operationId: getTask
       summary: Get a task with role-appropriate information
+      description: >-
+        The owning employer can read the task. A task taker can read an open
+        task or a task assigned to them. Other authenticated callers receive
+        403. Task responses contain no application notes or evidence content.
       responses:
         '200':
           description: Task retrieved
@@ -187,7 +204,10 @@ paths:
       description: >
         Only TASK_TAKER accounts may apply; the same user cannot apply twice
         to the same task. An employer cannot apply to their own task. The task
-        taker must have declared an operating city.
+        taker must have declared a nonblank operating city. The task may be in
+        another city. Missing city or invalid note returns 400. Wrong role or
+        own-task application returns 403. A missing task returns 404. An existing
+        application or a task outside OPEN returns 409.
       requestBody:
         required: true
         content:
@@ -211,6 +231,7 @@ paths:
       tags: [Applications]
       operationId: listTaskApplications
       summary: List applicants for a task (employer only)
+      description: Only the task-owning employer may list applications.
       responses:
         '200':
           description: Applications visible to the task employer
@@ -229,7 +250,11 @@ paths:
       tags: [Applications]
       operationId: assignTask
       summary: Employer selects exactly one applicant
-      description: Must be atomic to prevent multiple assignments to one task.
+      description: >-
+        The task-owning employer selects an application for an OPEN task. A
+        missing task or an application absent from that task returns 404. The
+        assignment is atomic. Repeated or competing assignments return 409
+        after the first succeeds. Unselected applications remain stored.
       requestBody:
         required: true
         content:
@@ -258,8 +283,10 @@ paths:
       operationId: simulatePaymentHold
       summary: Employer records simulated payment hold for assigned task
       description: >
-        Demo-only operation. No money moves and no payment details are processed.
-        Repeating a hold or holding a non-ASSIGNED task results in conflict.
+        Only the task-owning employer records a hold. This updates the
+        simulated payment status to HELD_SIMULATED and leaves the task ASSIGNED.
+        Repeating a hold or holding a non-ASSIGNED task returns 409. No money
+        moves and no payment details are processed.
       responses:
         '200':
           description: Simulated hold recorded
@@ -462,7 +489,7 @@ components:
     ProfileUpdate:
       type: object
       properties:
-        operatingCity: {type: [string, 'null'], minLength: 2, maxLength: 100}
+        operatingCity: {type: [string, 'null'], minLength: 2, maxLength: 100, pattern: '\S', description: Trimmed before validation}
         occupation: {type: [string, 'null'], maxLength: 100}
         skills:
           type: array
@@ -472,12 +499,12 @@ components:
       type: object
       required: [title, description, city, category, proposedCompensation, requiredEvidence, permissionConfirmed]
       properties:
-        title: {type: string, minLength: 5, maxLength: 150}
-        description: {type: string, minLength: 20, maxLength: 2000}
-        city: {type: string, example: Ankara}
+        title: {type: string, minLength: 5, maxLength: 150, pattern: '\S'}
+        description: {type: string, minLength: 20, maxLength: 2000, pattern: '\S'}
+        city: {type: string, pattern: '\S', example: Ankara}
         category: {$ref: '#/components/schemas/TaskCategory'}
         proposedCompensation: {type: number, minimum: 0, description: 'Illustrative listing amount, not charged by platform'}
-        requiredEvidence: {type: string, maxLength: 1000, example: Four exterior photographs and visible-condition notes}
+        requiredEvidence: {type: string, maxLength: 1000, pattern: '\S', example: Four exterior photographs and visible-condition notes}
         permissionConfirmed: {type: boolean, const: true, description: Employer confirms owner/location permission must be secured}
         requestedBy: {type: [string, 'null'], format: date-time, description: Optional requested completion deadline}
     Task:

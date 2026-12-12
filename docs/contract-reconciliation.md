@@ -2,9 +2,10 @@
 
 The current implementation contract is [api/openapi.yaml](../api/openapi.yaml),
 OpenAPI 3.1 / API 0.2.1-draft. Sprint 1 delivered `GET /health` under `/api/v1`.
-The US-01 branch adds registration, sign-in and caller profile lookup under the
-same base. Its account table is created by an explicit Alembic revision.
-[US-01 implementation and verification](specs/US-01-identity.md)
+Sprint 3 PR #52 adds registration, sign-in, caller profile, task posting and
+discovery, applications, assignment and simulated hold under the same base.
+Explicit Alembic revisions own persistence.
+[Technical confirmations](specs/sprint-3-technical-confirmations.md)
 
 The old /jobs app, WORKER/ADMIN roles and three-category flow were removed from the
 working tree during authorized cleanup. Their source history and the archived

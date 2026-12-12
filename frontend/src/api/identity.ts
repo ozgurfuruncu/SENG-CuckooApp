@@ -1,8 +1,4 @@
 // US-01 sign-up, sign-in and session restore against the live API.
-// Assumptions pending the decisions in docs/specs/US-01-ui-mapping.md:
-// - D7: sign-up signs in immediately with the same credentials (the API returns no token).
-// - D8: the role comes from GET /me, never from the login response or the form.
-// - D5: client checks give field errors; a server 400 is shown as one form-level message.
 import type { ApiError, User } from "../mock/types.ts";
 import type { IdentityClient } from "./client.ts";
 import { MESSAGES, toUiError } from "./errors.ts";
@@ -68,9 +64,9 @@ export async function signIn(
   const email = input.email.trim();
   const token = await client.createSession({ email, password: input.password });
   if (!token.ok)
-    return { ok: false, error: toUiError("createSession", token.failure) };
+    return { ok: false, error: toUiError(token.failure) };
   const me = await client.getMyProfile(token.data.accessToken);
-  if (!me.ok) return { ok: false, error: toUiError("getMyProfile", me.failure) };
+  if (!me.ok) return { ok: false, error: toUiError(me.failure) };
   const session = { accessToken: token.data.accessToken, email };
   store.write(session);
   return { ok: true, data: { profile: me.data, session } };
@@ -78,9 +74,8 @@ export async function signIn(
 
 export async function signUp(
   client: IdentityClient,
-  store: SessionStore,
   input: SignUpInput,
-): Promise<IdentityResult<SignedIn>> {
+): Promise<IdentityResult<Profile>> {
   const fields = validateSignUp(input);
   if (Object.keys(fields).length) return invalid(fields);
   const email = input.email.trim();
@@ -91,21 +86,7 @@ export async function signUp(
     role: input.role as Role,
     operatingCity: city || null,
   });
-  if (!created.ok)
-    return { ok: false, error: toUiError("registerUser", created.failure) };
-  const signedIn = await signIn(client, store, {
-    email,
-    password: input.password,
-  });
-  return signedIn.ok
-    ? signedIn
-    : {
-        ok: false,
-        error: {
-          code: signedIn.error.code,
-          message: MESSAGES.registeredButSignInFailed,
-        },
-      };
+  return created.ok ? created : { ok: false, error: toUiError(created.failure) };
 }
 
 /**
@@ -134,7 +115,7 @@ export async function restoreSession(
   }
   return {
     status: "unavailable",
-    error: toUiError("getMyProfile", me.failure),
+    error: toUiError(me.failure),
   };
 }
 

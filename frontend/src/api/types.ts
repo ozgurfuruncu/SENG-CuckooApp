@@ -1,4 +1,4 @@
-// US-01 request/response shapes from api/openapi.yaml 0.2.1-draft (components/schemas).
+// Identity and profile shapes from the OpenAPI components.
 // Keep these in step with the contract; they are not the mock view models in src/mock/types.ts.
 export type Role = "EMPLOYER" | "TASK_TAKER";
 
@@ -26,6 +26,12 @@ export interface Profile {
   occupation?: string | null;
   skills?: string[];
   selfDeclared: true;
+}
+
+export interface ProfileUpdate {
+  operatingCity?: string | null;
+  occupation?: string | null;
+  skills?: string[];
 }
 
 /** `application/problem+json` error body. */

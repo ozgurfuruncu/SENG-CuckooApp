@@ -12,10 +12,13 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from .applications.routes import router as applications_router
 from .foundation.database import create_database_engine
 from .foundation.problems import Problem, ProblemBody, problem_response
 from .identity.routes import router as identity_router
 from .identity.security import create_signing_key
+from .simulated_payment.routes import router as simulated_payment_router
+from .tasks.routes import router as tasks_router
 
 
 class HealthResponse(BaseModel):
@@ -72,6 +75,9 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
         return HealthResponse(status="ok", database="up")
 
     api.include_router(identity_router)
+    api.include_router(tasks_router)
+    api.include_router(applications_router)
+    api.include_router(simulated_payment_router)
     generate_openapi = api.openapi
 
     def documented_openapi():
@@ -95,7 +101,7 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=allowed_origins,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PATCH"],
             allow_headers=["Authorization", "Content-Type"],
         )
     application.mount("/api/v1", api)

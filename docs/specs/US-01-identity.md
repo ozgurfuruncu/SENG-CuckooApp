@@ -104,8 +104,8 @@ examples use fictional values and the existing response schemas.
 
 `200 application/json` with an `AccessToken`. Replace the placeholder with the
 actual token before using the `Authorization: Bearer <accessToken>` header.
-For automatic sign-in after signup, submit login after the `201`, then fetch
-`GET /api/v1/me` before redirecting by role.
+A `201` takes the browser to sign-in with a success message. On sign-in,
+fetch `GET /api/v1/me` before redirecting by role.
 
 ```json
 {"accessToken":"<signed JWT>","tokenType":"bearer"}

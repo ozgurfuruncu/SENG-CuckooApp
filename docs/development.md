@@ -95,5 +95,15 @@ frontend build and Compose smoke. Existing status names are retained; Stack A
 backend mirrors the backend job result without running the suite twice.
 
 The contract is `api/openapi.yaml`. The first identity revision creates the
-accounts table. The later stories follow their own contract and acceptance review.
+accounts table. Revision `0003_profiles_tasks` preserves those accounts and adds
+profile fields, tasks, applications and simulated hold state. The private
+evidence operations remain subject to their own contract and acceptance review.
 [Contract reconciliation](contract-reconciliation.md)
+
+### Run the live Sprint 3 checkpoint in Compose
+
+Set `VITE_IDENTITY_API=live` in the repository-root `.env` or shell, then run
+`docker compose up --build --wait`. The browser uses `/api/v1` through the
+frontend container's internal proxy. The live checkpoint supports signup and
+sign-in, profile edits, task posting and discovery, applications, assignment,
+and simulated hold. Use two separate browser contexts for the two roles.
