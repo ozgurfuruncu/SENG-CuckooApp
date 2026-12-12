@@ -104,3 +104,51 @@ record, without a further commit solely to record that commit's own evidence.
 - Coordinate the final submission evidence with Emir (DevOps).
 
 **Important:** This is a progress record only. Update it as evidence becomes available. Do not describe the Sprint 3 MVP as complete until the implementation, review, CI and submission gates have actually passed.
+
+## 13 December consolidation review
+
+The candidate combines the four Sprint 3 branches into `978803a` while retaining
+all source commits. At the time of review, protected `develop` was at `8d6b84f`
+and protected `main` was at `e713829`. Both were ancestors of the candidate.
+
+| Source | Verified contribution | Review and CI evidence |
+| --- | --- | --- |
+| `sprint-3` · `5e85a1b` | Kickoff, MVP definition, UI mapping, US-01 FastAPI/PostgreSQL, and QA and submission tracking. | [#46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), [#47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47) and [#48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48) are merged. [Aslı's kickoff approval](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7621018315) and [Elif's scope confirmation](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7622660092) are in the discussion. |
+| `feature/us-01-frontend-client` · `f18125c` | Live identity client, role-specific navigation, session restoration, demo control gating, and a Vite API proxy. | [#49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) is open. [QA commented on an earlier head](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49#pullrequestreview-6306788350). [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48889852812) passed five jobs. |
+| `feature/sprint-3-ci-reports` · `df187d8` | Runs CI for sprint pushes and PRs and uploads backend JUnit and coverage reports. | [#50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) is open. [QA reviewed with comments](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50#pullrequestreview-6306345726). [Exact-head CI and reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48396268094) passed five jobs and published `backend-test-reports`. |
+| `feature/us-01-qa-verification` · `94a5f8d` | Missing-field and JWT expiry tests, story decision records and verification cases. | [#51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51) is open. [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49026868469) passed five jobs. |
+
+### Sprint 3 requirement status
+
+- **Working MVP is incomplete.** The combined build starts with Docker Compose.
+  Both roles completed signup, automatic sign-in, `GET /me` and session restore
+  in Chrome using the Vite proxy, real FastAPI and an isolated PostgreSQL database.
+  An independent PostgreSQL read found both new accounts. The rest of the live
+  workflow from profile editing through evidence and simulated completion is
+  still pending. The deployed MVP link and assessed tag are pending.
+- **GitHub Actions is configured.** The combined workflow preserves all five
+  existing job names and publishes test and coverage reports. The default backend
+  CI suite skips the live HTTP acceptance tests unless `CUCKOO_MVP_API_URL` is set.
+- **Coverage threshold still needs the course evidence.** With both
+  `BOOTSTRAP_TEST_DATABASE_URL` and `CUCKOO_MVP_API_URL` set to isolated PostgreSQL
+  environments, `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -q -ra`
+  ran 43 tests. It recorded 41 passes, two failures and 98.97% combined backend
+  line coverage. `PATCH /api/v1/me` returned `405` and `POST /api/v1/tasks` returned
+  `404`. The combined figure covers unit and integration tests of the current
+  backend and does not establish unit-only or complete MVP code coverage.
+  Frontend `npm test` passed 33 cases and `npm run build` passed. In the contract
+  tools, `npm run lint` and all seven `npm test` cases passed.
+
+### Product decisions and develop integration
+
+- D7 and D10 differ from the latest Product Owner record. The candidate signs
+  in automatically after signup and maps messages by HTTP status. Elif records
+  a successful signup redirect to sign-in and Turkish messages from stable
+  API codes. D9, the task-taker city requirement at signup, remains open.
+  [Product Owner decisions](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7635884535) ·
+  [Open D9 discussion](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7652008688)
+- Review the consolidation into protected `develop` as a partial checkpoint.
+  Preserve the source branch history, obtain teammate review and pass required
+  checks before merging. Retire the sprint and feature branches only after
+  confirming that their current tips are included in `develop` and their open
+  PRs have been accounted for. Reserve the assessed tag for a reviewed submission.
