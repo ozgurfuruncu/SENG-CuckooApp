@@ -1,9 +1,9 @@
 name: CI
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, sprint-3]
   push:
-    branches: [main, develop, 'feature/**', 'release/**']
+    branches: [main, develop, sprint-3, 'feature/**', 'release/**']
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,25 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.lock
       - run: pip install --require-hashes -r requirements.lock
-      - run: python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=50
+      - name: Run backend tests with coverage
+        run: |
+          python -m pytest \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-report=html:htmlcov \
+            --cov-fail-under=50 \
+            --junitxml=test-results.xml
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/coverage.xml
+            backend/htmlcov/
+            backend/test-results.xml
   backend-status:
     # Preserve the existing required-check name; run the backend suite only once.
     name: Stack A backend
