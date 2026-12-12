@@ -63,6 +63,7 @@ Create and activate a Python 3.12 virtual environment, then from the root:
 python -m pip install --require-hashes -r backend/requirements.lock
 cd backend
 python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=50
+python -m pytest tests/unit --cov=app --cov-report=term-missing --cov-fail-under=50
 cd ../frontend
 npm ci
 npm test
@@ -84,6 +85,9 @@ The backend suite tests the actual app: health success/failure, contract parity,
 database-engine lifecycle, signup, sign-in, own-profile reads and repeatable
 migrations. PostgreSQL integration runs when BOOTSTRAP_TEST_DATABASE_URL names an
 isolated test database; CI provides it. Local SQLite is not PostgreSQL evidence.
+The `tests/unit` selection verifies contract and domain rules without a database
+or network and measures coverage across `app`. CI publishes its JUnit and
+coverage XML alongside the combined reports in `backend-test-reports`.
 
 The smoke script uses a separate Compose project, builds both images, checks the
 API and built frontend, reruns migrations, recreates containers and verifies a DB

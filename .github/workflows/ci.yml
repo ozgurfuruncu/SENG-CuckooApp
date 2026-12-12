@@ -44,6 +44,15 @@ jobs:
             --cov-fail-under=50 \
             --junitxml=test-results.xml
 
+      - name: Verify backend unit-only coverage
+        run: |
+          python -m pytest tests/unit \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml:unit-coverage.xml \
+            --cov-fail-under=50 \
+            --junitxml=unit-test-results.xml
+
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,6 +62,8 @@ jobs:
             backend/coverage.xml
             backend/htmlcov/
             backend/test-results.xml
+            backend/unit-coverage.xml
+            backend/unit-test-results.xml
   backend-status:
     # Preserve the existing required-check name; run the backend suite only once.
     name: Stack A backend

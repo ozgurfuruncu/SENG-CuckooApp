@@ -166,13 +166,14 @@ taker applies under the current contract. D9 remains open with Elif.
 
 | Verification | Result |
 | --- | --- |
-| Backend and live HTTP with isolated PostgreSQL | 68 passed, 1 failed, 97.93% backend line coverage across the combined suite. The remaining acceptance case reaches the unimplemented review route and receives `404`. |
+| Backend unit tests | `python -m pytest tests/unit --cov=app --cov-report=term-missing --cov-fail-under=50 -q` ran 13 tests without a database or network and measured 56.32% line coverage across the current backend. CI checks the 50% threshold for this selection and publishes a separate report. |
+| Backend and live HTTP with isolated PostgreSQL | 81 passed, 1 failed, 97.93% backend line coverage across the combined suite. The remaining acceptance case reaches the unimplemented review route and receives `404`. |
 | Backend command | `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -q -ra` with both `BOOTSTRAP_TEST_DATABASE_URL` and `CUCKOO_MVP_API_URL` set. |
 | Live browser and persistence | In separate Chrome sessions against Docker Compose, both roles registered and signed in. The task taker updated their city, found a posted task and applied. The employer selected the applicant and recorded the simulated hold. Reloading the task-taker page showed their assignment. A PostgreSQL query confirmed `ASSIGNED`, `HELD_SIMULATED` and one application. |
-| Frontend and contract | `npm test` passed 34 frontend tests, the frontend build passed, and OpenAPI lint and all 7 contract tests passed. |
+| Frontend and contract | `npm test` passed 34 frontend tests and the frontend build passed. All 22 Playwright tests passed with separate local Vite preview processes. OpenAPI lint and all 7 contract tests passed. |
 
-Coverage from the combined suite is evidence for the implemented backend.
-Unit-only coverage and the full live MVP journey still need verification.
+The unit coverage result applies to the current backend. Re-run the gate on the
+final implementation and verify the full live MVP journey.
 US-08–10 and US-13 need agreement on the live evidence contract before the
 remaining routes can ship. Final teammate review, the assessed tag and the
 submission links remain open.
