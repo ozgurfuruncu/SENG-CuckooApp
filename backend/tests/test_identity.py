@@ -1,5 +1,6 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier
 from uuid import uuid4
@@ -14,6 +15,7 @@ from sqlalchemy import text
 
 from app.foundation.database import create_database_engine
 from app.foundation.problems import Problem
+from app.identity import security
 from app.identity.account import Profile, Role
 from app.identity.routes import require_role
 from app.main import create_app
@@ -125,6 +127,18 @@ def test_invalid_registration_returns_problem_without_account_write(client, data
         assert connection.execute(text("SELECT count(*) FROM accounts")).scalar_one() == 0
 
 
+@pytest.mark.parametrize("field", ["email", "password", "role"])
+def test_registration_requires_each_mandatory_field(client, database, field):
+    data = signup()
+    del data[field]
+
+    response = client.post(REGISTER, json=data)
+
+    assert_problem(response, 400, "INVALID_INPUT")
+    with database.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM accounts")).scalar_one() == 0
+
+
 def test_duplicate_registration_keeps_original_account(client, database):
     created = client.post(REGISTER, json=signup("Employer@Example.com"))
     assert created.status_code == 201, created.text
@@ -180,6 +194,43 @@ def test_profile_rejects_missing_malformed_invalid_and_expired_tokens(client, da
         assert all(value not in response.text for value in (token, invalid, expired, unknown_account))
     with database.connect() as connection:
         assert connection.execute(text("SELECT * FROM accounts")).all() == accounts_before
+
+
+def test_access_token_expires_at_one_hour_and_sign_in_restores_access(client, monkeypatch):
+    issued_at = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
+    now = issued_at
+
+    class ControlledClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromtimestamp(now.timestamp(), tz)
+
+    monkeypatch.setattr(security, "datetime", ControlledClock)
+    monkeypatch.setattr(jwt.api_jwt, "datetime", ControlledClock)
+    account = signup()
+    registered = client.post(REGISTER, json=account)
+    assert registered.status_code == 201, registered.text
+    credentials = {"email": account["email"].upper(), "password": account["password"]}
+
+    first_login = client.post(LOGIN, json=credentials)
+    assert first_login.status_code == 200, first_login.text
+    first_token = first_login.json()["accessToken"]
+    first_headers = {"Authorization": f"Bearer {first_token}"}
+
+    now = issued_at + timedelta(seconds=3599)
+    before_expiry = client.get(PROFILE, headers=first_headers)
+    assert before_expiry.status_code == 200, before_expiry.text
+    assert before_expiry.json() == registered.json()
+    now = issued_at + timedelta(hours=1)
+    assert_problem(client.get(PROFILE, headers=first_headers), 401, "AUTHENTICATION_REQUIRED")
+
+    renewed = client.post(LOGIN, json=credentials)
+    assert renewed.status_code == 200, renewed.text
+    renewed_token = renewed.json()["accessToken"]
+    assert renewed_token != first_token
+    profile = client.get(PROFILE, headers={"Authorization": f"Bearer {renewed_token}"})
+    assert profile.status_code == 200, profile.text
+    assert profile.json() == registered.json()
 
 
 @pytest.mark.parametrize("actual,other", [(Role.EMPLOYER, Role.TASK_TAKER), (Role.TASK_TAKER, Role.EMPLOYER)])
