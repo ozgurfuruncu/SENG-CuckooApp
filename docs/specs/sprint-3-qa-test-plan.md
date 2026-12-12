@@ -53,6 +53,22 @@ Each story reply records the acceptance scenarios and the evidence still to coll
 [WBS 1.2 UI QA response](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7635002176) covers Turkish error messages, wrong-role navigation, pending and duplicate submissions, reload/logout/expiry, registration and role redirects, and city eligibility. Run these browser cases when the frontend is integrated and the UI decisions are recorded.
 
 
+### US-02 and US-03 product decisions
+
+[Elif's US-02 decision](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/2#issuecomment-7652023626) and [US-03 decision](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/3#issuecomment-7652042170) define the expected product behavior below. Reconcile the contract and run these cases against the integrated build.
+
+| Case | Expected result and verification |
+| --- | --- |
+| US-02 partial update | Seed a profile with city, occupation and skills. Change one field at a time and verify omitted values remain unchanged in the response, a fresh `GET /me`, and an independent PostgreSQL read. |
+| US-02 clearing | Explicit `null` clears nullable city or occupation. An empty skills array clears existing skills. Assert each result separately and confirm unrelated fields are preserved. `skills: null` remains invalid under the current schema. |
+| US-02 invalid city | Include a whitespace-only city with a valid change to another field. Expect rejection under the revised contract and compare all saved profile values before and after. D9 concerns task-taker registration and remains [open](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7652008688). |
+| US-03 task creation | Create a permitted task as an employer. Verify the response and a fresh database read show one task owned by the authenticated employer, with `OPEN`, `NOT_HELD`, and no assigned worker. |
+| US-03 rejected creation | Exercise whitespace-only required text and a separate valid payload submitted by an authenticated task taker. Check the reviewed validation response and the role-denial `403`. Independently verify that both leave no task or related creation rows. Link the role-denial result to US-01 AC05. |
+| US-03 server-controlled fields | Once unknown-field handling is agreed, submit values for the owner and lifecycle fields. If the request is accepted, verify server-derived values in the response and database. If rejected, verify zero writes. |
+
+Record the integrated candidate SHA and the HTTP and PostgreSQL results when executed.
+
+
 ## Live browser acceptance
 
 Use the existing [Playwright configuration](../../frontend/playwright.config.ts). Once live routes replace the mock state, run the journey in two isolated browser contexts. Register an employer and a task taker. Declare the worker's city, post a permitted task, find it, apply, select the worker, record the simulated hold, submit a synthetic photo, request a revision, resubmit and approve. Verify the revision reason in the worker's view, the final task and simulated payment status after reload, and the matching API read after a fresh sign-in. Confirm that no demo account picker or mocked business responses participate in the run. Keep [the existing mock regression](../../frontend/tests/browser/journey.spec.ts) as prototype evidence while live UI integration is pending.
