@@ -1,20 +1,54 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { LIVE_IDENTITY } from "@/api/live";
+import { workflow } from "@/api/workflow";
 import mascot from "@/assets/mascot.png";
 import { listTasks } from "@/mock/api";
 import { formatMoney } from "@/mock/format";
 import { CITIES } from "@/mock/seed";
 import { useDemo } from "@/mock/store";
+import type { Task, User } from "@/mock/types";
 import { AppShell, PageHeader } from "./shell";
 import { TaskCard } from "./task-bits";
 import { Button, EmptyState, Field, inputClass } from "./ui";
+import { toTaskView, useWorkflowQuery, WorkflowResult } from "./workflow-ui";
 
 export function EmployerDashboard() {
+  return (
+    <AppShell role="EMPLOYER" title="İşveren paneli">
+      {LIVE_IDENTITY ? <LiveEmployerDashboard /> : <DemoEmployerDashboard />}
+    </AppShell>
+  );
+}
+
+function LiveEmployerDashboard() {
+  const { actor } = useDemo();
+  const query = useWorkflowQuery(workflow.listTasks);
+  return (
+    <>
+      <EmployerIntro actor={actor} />
+      <WorkflowResult {...query}>
+        {(data) => <EmployerTasks tasks={data.map(toTaskView)} />}
+      </WorkflowResult>
+    </>
+  );
+}
+
+function DemoEmployerDashboard() {
   const { actor, state } = useDemo();
   const tasks = listTasks(state, { ownerId: actor?.id ?? "signed-out" });
   return (
-    <AppShell role="EMPLOYER" title="İşveren paneli">
+    <>
+      <EmployerIntro actor={actor} />
+      <EmployerTasks tasks={tasks} />
+    </>
+  );
+}
+
+function EmployerIntro({ actor }: { actor: User | null }) {
+  return (
+    <>
       <div className="mb-7 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold">
@@ -41,6 +75,13 @@ export function EmployerDashboard() {
         </div>
         <ArrowRight className="size-5 shrink-0" />
       </Link>
+    </>
+  );
+}
+
+function EmployerTasks({ tasks }: { tasks: Task[] }) {
+  return (
+    <>
       <div className="mb-7 grid grid-cols-3 gap-3 border-y py-4">
         {[
           ["Başvuruya açık", tasks.filter((t) => t.status === "OPEN").length],
@@ -81,11 +122,47 @@ export function EmployerDashboard() {
         ))}
         {!tasks.length && <EmptyState title="Henüz görev yok" />}
       </div>
-    </AppShell>
+    </>
   );
 }
 
 export function TakerDashboard() {
+  return (
+    <AppShell role="TASK_TAKER" title="Görev Alan paneli">
+      {LIVE_IDENTITY ? <LiveTakerDashboard /> : <DemoTakerDashboard />}
+    </AppShell>
+  );
+}
+
+function LiveTakerDashboard() {
+  const { actor } = useDemo();
+  const query = useWorkflowQuery(workflow.listTasks);
+  return (
+    <>
+      <PageHeader title="Görevlerim">
+        <Button variant="outline" size="sm" onClick={query.refresh}>Yenile</Button>
+        <Button asChild size="sm">
+          <Link to="/taker/find"><Search /> Görev bul</Link>
+        </Button>
+      </PageHeader>
+      <WorkflowResult {...query}>
+        {(data) => {
+          const assigned = data.filter((task) => task.assignedWorkerId === actor?.id);
+          return (
+            <div className="space-y-3">
+              {assigned.map((task) => (
+                <TaskCard key={task.id} task={toTaskView(task)} role="TASK_TAKER" />
+              ))}
+              {!assigned.length && <EmptyState title="Henüz atanmış görev yok" />}
+            </div>
+          );
+        }}
+      </WorkflowResult>
+    </>
+  );
+}
+
+function DemoTakerDashboard() {
   const { actor, state } = useDemo();
   const [tab, setTab] = useState("all");
   const my = state.tasks.filter(
@@ -108,7 +185,7 @@ export function TakerDashboard() {
             )),
   );
   return (
-    <AppShell role="TASK_TAKER" title="Görev Alan paneli">
+    <>
       <PageHeader title="Görevlerim">
         <Button asChild size="sm">
           <Link to="/taker/find">
@@ -172,11 +249,57 @@ export function TakerDashboard() {
           />
         )}
       </div>
-    </AppShell>
+    </>
   );
 }
 
 export function FindTasks() {
+  return (
+    <AppShell role="TASK_TAKER" title="Görev bul">
+      {LIVE_IDENTITY ? <LiveFindTasks /> : <DemoFindTasks />}
+    </AppShell>
+  );
+}
+
+function LiveFindTasks() {
+  const [city, setCity] = useState("");
+  const [filter, setFilter] = useState("");
+  const load = useCallback(() => workflow.listTasks({ status: "OPEN", city: filter || undefined }), [filter]);
+  const query = useWorkflowQuery(load);
+  return (
+    <>
+      <PageHeader title="Görev bul" />
+      <form
+        className="mb-6 flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (filter === city.trim()) query.refresh();
+          else setFilter(city.trim());
+        }}
+      >
+        <Field id="filter-city" label="Şehir">
+          <input
+            id="filter-city"
+            className={inputClass}
+            value={city}
+            onChange={(event) => setCity(event.target.value)}
+          />
+        </Field>
+        <Button type="submit"><Search /> Ara</Button>
+      </form>
+      <WorkflowResult {...query}>
+        {(data) => (
+          <TaskSearchResults tasks={data.map(toTaskView)} clearFilter={() => {
+            setCity("");
+            setFilter("");
+          }} />
+        )}
+      </WorkflowResult>
+    </>
+  );
+}
+
+function DemoFindTasks() {
   const { state } = useDemo();
   const [city, setCity] = useState("");
   const tasks = listTasks(state, {
@@ -185,7 +308,7 @@ export function FindTasks() {
     category: "VEHICLE_PHOTO_CHECK",
   });
   return (
-    <AppShell role="TASK_TAKER" title="Görev bul">
+    <>
       <PageHeader title="Görev bul" />
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Field id="filter-city" label="Şehir">
@@ -209,6 +332,14 @@ export function FindTasks() {
           </select>
         </Field>
       </div>
+      <TaskSearchResults tasks={tasks} clearFilter={() => setCity("")} />
+    </>
+  );
+}
+
+function TaskSearchResults({ tasks, clearFilter }: { tasks: Task[]; clearFilter: () => void }) {
+  return (
+    <>
       <p className="mb-3 text-sm text-muted-foreground">
         Başvuruya açık {tasks.length} görev
       </p>
@@ -230,13 +361,13 @@ export function FindTasks() {
           <EmptyState
             title="Bu şehirde başvuruya açık görev yok"
             action={
-              <Button variant="outline" onClick={() => setCity("")}>
+              <Button variant="outline" onClick={clearFilter}>
                 Şehir filtresini temizle
               </Button>
             }
           />
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

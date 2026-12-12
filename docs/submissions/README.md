@@ -73,3 +73,107 @@ The same documentation follow-up reconciles the checklist, requirements, issue
 mapping, navigation and closeout guidance. It adds no business implementation or
 new Sprint 1 gate. Its final-head checks and teammate review belong in the PR
 record, without a further commit solely to record that commit's own evidence.
+# Sprint 3 submission and evidence tracking
+
+**Status: In progress — 11 December 2026.** This section tracks the Sprint 3 MVP work and submission evidence. It is not a final submission receipt. No assessed release tag or final acceptance is claimed at this stage.
+
+## Required evidence
+
+| Item | Current evidence / state |
+|---|---|
+| Repository and integration branch | [SENG-CuckooApp](https://github.com/ozgurfuruncu/SENG-CuckooApp), Sprint 3 work on `sprint-3`. |
+| Sprint plan and scope | [Sprint 3 plan](../sprint-3-plan.md) records the proposed MVP scope, WBS, ownership and schedule. |
+| Kickoff and ownership | [PR #46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), merged at `c535a42`. Scrum Master kickoff approval was recorded in a PR comment. This is not a formal GitHub Approved review. |
+| MVP definition | [PR #48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48), merged at `ff4b42c`. The MVP definition was documented; separate team review and approval evidence remains to be recorded. |
+| US-01 UI/API mapping | [PR #47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47), merged at `da2f7dd`. The mapping identifies UI/API mismatches and ten open decisions (D1–D10). Teammate review and decision records are pending. |
+| US-01 frontend implementation | [PR #49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) — open; review and integration status pending. |
+| CI and test reporting | [PR #50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) — open; CI workflow and reporting work is not yet recorded as complete. |
+| Backend and frontend implementation | In progress. Do not treat closed backlog issues or documentation-only PRs as proof that business functionality is implemented. |
+| Test and coverage evidence | Final Sprint 3 test commands, results and coverage report are pending. Existing foundation checks are not evidence that the complete MVP has passed. |
+| Assessed commit and tag | Pending final review, required passing checks and confirmation of the exact assessed commit. |
+| Working application and demo | URL, startup instructions and reproducible demo evidence to be added after verification. |
+| Final submission review | Pending genuine teammate review and recorded submission evidence. |
+
+## Remaining submission actions
+
+- Record the agreed D1–D10 decisions and any resulting OpenAPI or acceptance-criteria changes.
+- Complete the implementation and review of the agreed MVP scope.
+- Verify required CI checks and test/coverage results on the final candidate.
+- Record the final reviewed commit SHA and publish the assessed tag only after the required gates pass.
+- Add the final PR/review links, test reports, CI run, application URL and demo instructions.
+- Coordinate the final submission evidence with Emir (DevOps).
+
+**Important:** This is a progress record only. Update it as evidence becomes available. Do not describe the Sprint 3 MVP as complete until the implementation, review, CI and submission gates have actually passed.
+
+## 13 December consolidation review
+
+The candidate combines the four Sprint 3 branches into `978803a` while retaining
+all source commits. At the time of review, protected `develop` was at `8d6b84f`
+and protected `main` was at `e713829`. Both were ancestors of the candidate.
+
+| Source | Verified contribution | Review and CI evidence |
+| --- | --- | --- |
+| `sprint-3` · `5e85a1b` | Kickoff, MVP definition, UI mapping, US-01 FastAPI/PostgreSQL, and QA and submission tracking. | [#46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), [#47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47) and [#48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48) are merged. [Aslı's kickoff approval](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7621018315) and [Elif's scope confirmation](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7622660092) are in the discussion. |
+| `feature/us-01-frontend-client` · `f18125c` | Live identity client, role-specific navigation, session restoration, demo control gating, and a Vite API proxy. | [#49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) is open. [QA commented on an earlier head](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49#pullrequestreview-6306788350). [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48889852812) passed five jobs. |
+| `feature/sprint-3-ci-reports` · `df187d8` | Runs CI for sprint pushes and PRs and uploads backend JUnit and coverage reports. | [#50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) is open. [QA reviewed with comments](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50#pullrequestreview-6306345726). [Exact-head CI and reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48396268094) passed five jobs and published `backend-test-reports`. |
+| `feature/us-01-qa-verification` · `94a5f8d` | Missing-field and JWT expiry tests, story decision records and verification cases. | [#51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51) is open. [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49026868469) passed five jobs. |
+
+### Sprint 3 requirement status
+
+- **Working MVP is incomplete.** The combined build starts with Docker Compose.
+  Both roles completed signup, automatic sign-in, `GET /me` and session restore
+  in Chrome using the Vite proxy, real FastAPI and an isolated PostgreSQL database.
+  An independent PostgreSQL read found both new accounts. The rest of the live
+  workflow from profile editing through evidence and simulated completion is
+  still pending. The deployed MVP link and assessed tag are pending.
+- **GitHub Actions is configured.** The combined workflow preserves all five
+  existing job names and publishes test and coverage reports. The default backend
+  CI suite skips the live HTTP acceptance tests unless `CUCKOO_MVP_API_URL` is set.
+- **Coverage threshold still needs the course evidence.** With both
+  `BOOTSTRAP_TEST_DATABASE_URL` and `CUCKOO_MVP_API_URL` set to isolated PostgreSQL
+  environments, `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -q -ra`
+  ran 43 tests. It recorded 41 passes, two failures and 98.97% combined backend
+  line coverage. `PATCH /api/v1/me` returned `405` and `POST /api/v1/tasks` returned
+  `404`. The combined figure covers unit and integration tests of the current
+  backend and does not establish unit-only or complete MVP code coverage.
+  Frontend `npm test` passed 33 cases and `npm run build` passed. In the contract
+  tools, `npm run lint` and all seven `npm test` cases passed.
+
+### Product decisions and develop integration
+
+- D7 and D10 differ from the latest Product Owner record. The candidate signs
+  in automatically after signup and maps messages by HTTP status. Elif records
+  a successful signup redirect to sign-in and Turkish messages from stable
+  API codes. D9, the task-taker city requirement at signup, remains open.
+  [Product Owner decisions](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7635884535) ·
+  [Open D9 discussion](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7652008688)
+- Review the consolidation into protected `develop` as a partial checkpoint.
+  Preserve the source branch history, obtain teammate review and pass required
+  checks before merging. Retire the sprint and feature branches only after
+  confirming that their current tips are included in `develop` and their open
+  PRs have been accounted for. Reserve the assessed tag for a reviewed submission.
+
+### PR #52 follow-up
+
+[PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52) now carries
+US-02–07. The live API and browser support profile edits, task posting and
+discovery, applications, assignment and simulated holds. D7 redirects
+successful live signup to sign-in, and D10 maps stable API error codes to
+Turkish messages. The city is optional at signup and required before a task
+taker applies under the current contract. D9 remains open with Elif.
+[Technical confirmations](../specs/sprint-3-technical-confirmations.md) ·
+[Live Compose setup](../development.md)
+
+| Verification | Result |
+| --- | --- |
+| Backend unit tests | `python -m pytest tests/unit --cov=app --cov-report=term-missing --cov-fail-under=50 -q` ran 13 tests without a database or network and measured 56.32% line coverage across the current backend. CI checks the 50% threshold for this selection and publishes a separate report. |
+| Backend and live HTTP with isolated PostgreSQL | 81 passed, 1 failed, 97.93% backend line coverage across the combined suite. The remaining acceptance case reaches the unimplemented review route and receives `404`. |
+| Backend command | `python -m pytest -p no:cacheprovider --basetemp <temporary-dir> --cov=app --cov-report=term-missing --cov-fail-under=50 -q -ra` with both `BOOTSTRAP_TEST_DATABASE_URL` and `CUCKOO_MVP_API_URL` set. |
+| Live browser and persistence | In separate Chrome sessions against Docker Compose, both roles registered and signed in. The task taker updated their city, found a posted task and applied. The employer selected the applicant and recorded the simulated hold. Reloading the task-taker page showed their assignment. A PostgreSQL query confirmed `ASSIGNED`, `HELD_SIMULATED` and one application. |
+| Frontend and contract | `npm test` passed 34 frontend tests and the frontend build passed. All 22 Playwright tests passed with separate local Vite preview processes. OpenAPI lint and all 7 contract tests passed. |
+
+The unit coverage result applies to the current backend. Re-run the gate on the
+final implementation and verify the full live MVP journey.
+US-08–10 and US-13 need agreement on the live evidence contract before the
+remaining routes can ship. Final teammate review, the assessed tag and the
+submission links remain open.

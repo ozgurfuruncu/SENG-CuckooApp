@@ -1,7 +1,7 @@
 # Development and verification
 
 The repository root is the project root. `frontend/` is the active web demo.
-The [19 November evidence index](submissions/sprint-2-ozgur.md) links
+The [19 November evidence index](archive/sprint-2/design-snapshot.md) links
 the archived design prototype.
 Use Docker Desktop's Linux engine, or Python 3.12 and Node 24 for native development.
 
@@ -22,6 +22,39 @@ project/volume names remain compatible with the previously tested foundation.
 Optional overrides are in `.env.example`. The default password is for the local
 course demo; a custom value must be URL-safe because it appears in DATABASE_URL.
 
+### Test the live identity endpoints from a local frontend
+
+The web demo keeps the in-memory mock for sign-up and sign-in unless it is
+built or served with `VITE_IDENTITY_API=live`. In live mode the demo account
+selector and demo entry buttons are hidden; the API session decides the role.
+
+Recommended (same origin, no CORS): start the backend, for example with
+`docker compose up --build --wait backend`, then from `frontend/` run
+
+```sh
+VITE_IDENTITY_API=live npm run dev
+```
+
+(PowerShell: `$env:VITE_IDENTITY_API="live"; npm run dev`) and open
+http://localhost:5173 (stop the Compose `frontend` service first if it holds that port).
+The browser calls `/api/v1`, and the Vite dev and preview servers proxy `/api`
+to `http://localhost:8000`. Set `CUCKOO_API_PROXY_TARGET` to proxy elsewhere,
+such as a different `BOOTSTRAP_API_PORT`.
+After `npm run build`, `npm run test:browser` also builds a live bundle and checks
+sign-in gating and session restore against a stubbed `/api/v1` (`live-desktop`).
+
+Alternative (direct cross-origin calls): set
+`VITE_API_BASE_URL=http://localhost:8000/api/v1` in the ignored
+`frontend/.env` before starting Vite. For a browser served at
+`http://localhost:5173`, set `CUCKOO_CORS_ORIGINS=http://localhost:5173` in the
+repository-root `.env` or shell and recreate the backend. For native FastAPI,
+pass the same variable in the backend process environment. CORS is opt-in and
+the configured origins must match the actual browser origin, including port.
+
+Set `CUCKOO_JWT_SECRET` to a random secret of at least 32 bytes to preserve
+token validity across backend restarts. With no configured secret the local
+backend uses an ephemeral signing key and users sign in again after restart.
+
 ## Native tests/build
 
 Create and activate a Python 3.12 virtual environment, then from the root:
@@ -30,6 +63,7 @@ Create and activate a Python 3.12 virtual environment, then from the root:
 python -m pip install --require-hashes -r backend/requirements.lock
 cd backend
 python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=50
+python -m pytest tests/unit --cov=app --cov-report=term-missing --cov-fail-under=50
 cd ../frontend
 npm ci
 npm test
@@ -47,10 +81,13 @@ On Windows, the environment's Python can be called directly as
 `../.venv/Scripts/python.exe`. If the sandbox's default temp directory is restricted,
 pass pytest `--basetemp` pointing at a task-owned directory inside the workspace.
 
-The backend suite tests the actual app: health success/failure, exact schema parity,
-database-engine lifecycle, rejected unimplemented GET/POST routes and repeatable
+The backend suite tests the actual app: health success/failure, contract parity,
+database-engine lifecycle, signup, sign-in, own-profile reads and repeatable
 migrations. PostgreSQL integration runs when BOOTSTRAP_TEST_DATABASE_URL names an
 isolated test database; CI provides it. Local SQLite is not PostgreSQL evidence.
+The `tests/unit` selection verifies contract and domain rules without a database
+or network and measures coverage across `app`. CI publishes its JUnit and
+coverage XML alongside the combined reports in `backend-test-reports`.
 
 The smoke script uses a separate Compose project, builds both images, checks the
 API and built frontend, reruns migrations, recreates containers and verifies a DB
@@ -61,6 +98,16 @@ One CI workflow runs four workloads: backend/PostgreSQL, OpenAPI validation,
 frontend build and Compose smoke. Existing status names are retained; Stack A
 backend mirrors the backend job result without running the suite twice.
 
-Only api/openapi.yaml is the current contract. Its business operations remain
-later reviewed slices; startup creates only Alembic version history, not business
-tables. See [contract reconciliation](contract-reconciliation.md).
+The contract is `api/openapi.yaml`. The first identity revision creates the
+accounts table. Revision `0003_profiles_tasks` preserves those accounts and adds
+profile fields, tasks, applications and simulated hold state. The private
+evidence operations remain subject to their own contract and acceptance review.
+[Contract reconciliation](contract-reconciliation.md)
+
+### Run the live Sprint 3 checkpoint in Compose
+
+Set `VITE_IDENTITY_API=live` in the repository-root `.env` or shell, then run
+`docker compose up --build --wait`. The browser uses `/api/v1` through the
+frontend container's internal proxy. The live checkpoint supports signup and
+sign-in, profile edits, task posting and discovery, applications, assignment,
+and simulated hold. Use two separate browser contexts for the two roles.

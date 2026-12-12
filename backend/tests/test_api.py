@@ -66,15 +66,15 @@ def test_injected_engine_remains_owned_by_the_caller(bootstrap_engine):
 
 @pytest.mark.parametrize("method,path", [
     ("GET", "/jobs"), ("POST", "/jobs"), ("GET", "/users/me"),
-    ("POST", "/auth/register"), ("GET", "/api/v1/tasks"),
-    ("POST", "/api/v1/tasks"), ("GET", "/api/v1/jobs"),
+    ("POST", "/auth/register"), ("GET", "/api/v1/tasks/sample/history"),
+    ("POST", "/api/v1/tasks/sample/cancel"), ("GET", "/api/v1/jobs"),
 ])
 def test_unimplemented_business_routes_are_not_exposed(bootstrap_engine, method, path):
     with TestClient(create_app(bootstrap_engine)) as client:
         assert client.request(method, path).status_code == 404
 
 
-def test_generated_health_contract_matches_canonical_slice(bootstrap_engine):
+def test_generated_contract_matches_implemented_slice(bootstrap_engine):
     def without_titles(value):
         if isinstance(value, dict):
             return {key: without_titles(item) for key, item in value.items() if key != "title"}
@@ -84,23 +84,55 @@ def test_generated_health_contract_matches_canonical_slice(bootstrap_engine):
 
     with TestClient(create_app(bootstrap_engine)) as client:
         generated = client.get("/api/v1/openapi.json").json()
-    assert set(generated["paths"]) == {"/health"}
+    implemented = {
+        "/health", "/auth/register", "/auth/login", "/me", "/tasks", "/tasks/{taskId}",
+        "/tasks/{taskId}/applications", "/tasks/{taskId}/assignment",
+        "/tasks/{taskId}/payment-simulation/hold",
+    }
+    assert set(generated["paths"]) == implemented
     assert generated["paths"]["/health"] == CONTRACT["paths"]["/health"]
     for name in ["HealthResponse", "HealthUnavailable"]:
         assert without_titles(generated["components"]["schemas"][name]) == CONTRACT["components"]["schemas"][name]
+    for path in implemented - {"/health"}:
+        for method, actual in generated["paths"][path].items():
+            expected = CONTRACT["paths"][path][method]
+            assert actual["operationId"] == expected["operationId"]
+            assert actual["security"] == expected.get("security", CONTRACT["security"])
+            assert actual["responses"].keys() == expected["responses"].keys()
+            for status, response in actual["responses"].items():
+                if status.startswith("4"):
+                    assert response["content"] == {"application/problem+json": {
+                        "schema": {"$ref": "#/components/schemas/Problem"},
+                    }}
 
 
-def test_migration_history_is_repeatable_and_does_not_adopt_legacy_tables(tmp_path, monkeypatch):
+def test_sprint_migration_retains_identity_data_and_is_reversible(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
     monkeypatch.setenv("DATABASE_URL", url)
     config = Config(str(BACKEND / "alembic.ini"))
-    command.upgrade(config, "head")
-    command.upgrade(config, "head")
+    command.upgrade(config, "0002_identity")
     engine = create_database_engine(url)
     try:
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        with engine.begin() as connection:
+            connection.execute(text(
+                "INSERT INTO accounts (id, email, password_hash, role) "
+                "VALUES ('existing', 'existing@example.com', 'test-only', 'EMPLOYER')"
+            ))
+        command.upgrade(config, "head")
+        command.upgrade(config, "head")
+        expected_tables = ["accounts", "alembic_version", "task_applications", "tasks"]
+        assert inspect(engine).get_table_names() == expected_tables
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001_foundation"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_profiles_tasks"
+            assert connection.execute(text("SELECT skills FROM accounts WHERE id = 'existing'")).scalar_one() == "[]"
+        command.downgrade(config, "0002_identity")
+        assert inspect(engine).get_table_names() == ["accounts", "alembic_version"]
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT email FROM accounts")).scalar_one() == "existing@example.com"
+        command.downgrade(config, "0001_foundation")
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+        command.upgrade(config, "head")
+        assert inspect(engine).get_table_names() == expected_tables
     finally:
         engine.dispose()
 
@@ -116,7 +148,7 @@ def test_postgresql_connectivity_migrations_and_health(monkeypatch):
         assert engine.dialect.name == "postgresql"
         with engine.connect() as connection:
             assert connection.execute(text("SELECT 1")).scalar_one() == 1
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001_foundation"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_profiles_tasks"
         with TestClient(create_app(engine)) as client:
             assert client.get("/api/v1/health").json() == {"status": "ok", "database": "up"}
     finally:

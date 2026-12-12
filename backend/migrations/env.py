@@ -9,8 +9,7 @@ if context.is_offline_mode():
 engine = create_database_engine()
 try:
     with engine.connect() as connection:
-        # No business metadata is selected by this bounded foundation. Never import
-        # legacy models or use create_all to silently adopt their conflicting schema.
+        # Use explicit revisions for the current schema instead of adopting legacy tables.
         context.configure(connection=connection, target_metadata=None)
         with context.begin_transaction():
             context.run_migrations()

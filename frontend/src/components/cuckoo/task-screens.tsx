@@ -1,6 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, CreditCard, Send, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { ClientResult } from "@/api/client";
+import { toUiError } from "@/api/errors";
+import { LIVE_IDENTITY } from "@/api/live";
+import { workflow, type TaskSummary as LiveTask } from "@/api/workflow";
 import * as api from "@/mock/api";
 import { useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
@@ -14,10 +18,9 @@ import {
   UnavailablePrivate,
 } from "./task-bits";
 import { Button, EmptyState, Field, Notice, inputClass } from "./ui";
+import { toTaskView, useWorkflowQuery, WorkflowResult } from "./workflow-ui";
 
 export function TaskDetails({ taskId, role }: { taskId: string; role: Role }) {
-  const { actor, state } = useDemo();
-  const result = api.getTask(state, taskId, actor?.id);
   return (
     <AppShell
       role={role}
@@ -35,12 +38,161 @@ export function TaskDetails({ taskId, role }: { taskId: string; role: Role }) {
           </Link>
         }
       />
-      {result.ok ? (
-        <TaskContent key={taskId} taskId={taskId} role={role} />
+      {LIVE_IDENTITY ? (
+        <LiveTaskDetails key={taskId} taskId={taskId} role={role} />
       ) : (
-        <TaskNotFound />
+        <TaskContent key={taskId} taskId={taskId} role={role} />
       )}
     </AppShell>
+  );
+}
+
+function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
+  const { actor } = useDemo();
+  const load = useCallback(() => workflow.getTask(taskId), [taskId]);
+  const query = useWorkflowQuery(load);
+  const feedback = useFeedback();
+  const [note, setNote] = useState("");
+  const [applied, setApplied] = useState(false);
+  const [pending, setPending] = useState(false);
+  const writing = useRef(false);
+
+  async function perform(action: () => Promise<ClientResult<unknown>>, message: string) {
+    if (writing.current) return false;
+    writing.current = true;
+    setPending(true);
+    feedback.clear();
+    try {
+      const result = await action();
+      if (!result.ok && result.failure.kind === "http" && result.failure.problem?.code === "APPLICATION_ALREADY_EXISTS") {
+        setApplied(true);
+        return false;
+      }
+      return feedback.accept(result.ok ? result : { ok: false, error: toUiError(result.failure) }, message);
+    } finally {
+      writing.current = false;
+      setPending(false);
+      query.refresh();
+    }
+  }
+
+  return (
+    <WorkflowResult {...query}>
+      {(task) => (
+        <div className="space-y-5">
+          <TaskSummary task={toTaskView(task)} />
+          <Feedback {...feedback} />
+          {role === "EMPLOYER" && task.employerId === actor?.id && (
+            <>
+              {task.status === "OPEN" && (
+                <LiveApplicants
+                  task={task}
+                  pending={pending}
+                  assign={(id) => perform(() => workflow.assign(task.id, id), "Görev atandı.")}
+                />
+              )}
+              {task.status === "ASSIGNED" && task.paymentSimulationStatus === "NOT_HELD" && (
+                <Notice
+                  title="Simüle ödemenin bekletilmesi gerekiyor"
+                  action={
+                    <Button disabled={pending} onClick={() => void perform(() => workflow.hold(task.id), "Simüle ödeme bekletmeye alındı.")}>
+                      <CreditCard /> Bekletmeyi kaydet
+                    </Button>
+                  }
+                >
+                  Gerçek para transferi yapılmaz.
+                </Notice>
+              )}
+            </>
+          )}
+          {role === "TASK_TAKER" && task.status === "OPEN" && (
+            applied ? <Notice tone="success" title="Başvuru gönderildi" /> : (
+              <form
+                className="space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!actor?.operatingCity?.trim()) return;
+                  void perform(() => workflow.apply(task.id, note || undefined), "").then((ok) => {
+                    if (ok) setApplied(true);
+                  });
+                }}
+              >
+                <h2 className="text-lg font-bold">Bu göreve başvur</h2>
+                {!actor?.operatingCity?.trim() && (
+                  <Notice
+                    tone="warning"
+                    title="Çalışma şehrinizi belirtin"
+                    action={<Button asChild variant="outline"><Link to="/taker/profile">Profili düzenle</Link></Button>}
+                  >
+                    Başvuru yapmadan önce profilinizde çalışma şehrinizi belirtin.
+                  </Notice>
+                )}
+                <Field id="application-note" label="Başvuru notu" optional>
+                  <textarea
+                    id="application-note"
+                    rows={3}
+                    maxLength={500}
+                    className={inputClass}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                  />
+                </Field>
+                <Button type="submit" disabled={pending || !actor?.operatingCity?.trim()}>
+                  <Send /> Göreve başvur
+                </Button>
+              </form>
+            )
+          )}
+          {task.assignedWorkerId && role === "EMPLOYER" && task.employerId === actor?.id && (
+            <Notice title="Göreve atanan kişi">{task.assignedWorkerId}</Notice>
+          )}
+          {role === "TASK_TAKER" && task.assignedWorkerId === actor?.id && (
+            <Notice title="Görev size atandı">Gerçek para transferi yapılmaz.</Notice>
+          )}
+          <Button variant="outline" onClick={query.refresh}>Yenile</Button>
+        </div>
+      )}
+    </WorkflowResult>
+  );
+}
+
+function LiveApplicants({ task, pending, assign }: {
+  task: LiveTask;
+  pending: boolean;
+  assign: (applicationId: string) => Promise<boolean>;
+}) {
+  const load = useCallback(() => workflow.applications(task.id), [task.id]);
+  const query = useWorkflowQuery(load);
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Başvurular</h2>
+        <Button variant="outline" size="sm" onClick={query.refresh}>Başvuruları yenile</Button>
+      </div>
+      <WorkflowResult {...query}>
+        {(applications) => (
+          <>
+            {applications.map((application, index) => (
+              <article key={application.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
+                <div className="min-w-0">
+                  <h3 className="font-bold">Başvuru {index + 1}</h3>
+                  {application.note && <p className="mt-2 text-sm">{application.note}</p>}
+                </div>
+                <Button
+                  size="sm"
+                  aria-label={`Başvuru ${index + 1} için görevi ata`}
+                  disabled={pending}
+                  onClick={() => void assign(application.id)}
+                >
+                  <Check /> Ata
+                </Button>
+              </article>
+            ))}
+            {!applications.length && <EmptyState title="Henüz başvuru yok" />}
+          </>
+        )}
+      </WorkflowResult>
+    </section>
   );
 }
 
@@ -50,7 +202,8 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
   const [note, setNote] = useState("");
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const result = api.getTask(state, taskId, actor?.id);
-  if (!result.ok || !actor) return null;
+  if (!actor) return null;
+  if (!result.ok) return <TaskNotFound />;
   const task = result.data;
   const owner = task.ownerId === actor.id;
   const assigned = task.assignedTaskTakerId === actor.id;
