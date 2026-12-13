@@ -86,8 +86,9 @@ record, without a further commit solely to record that commit's own evidence.
 | Kickoff and ownership | [PR #46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), merged at `c535a42`. Scrum Master kickoff approval was recorded in a PR comment. This is not a formal GitHub Approved review. |
 | MVP definition | [PR #48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48), merged at `ff4b42c`. The MVP definition was documented; separate team review and approval evidence remains to be recorded. |
 | US-01 UI/API mapping | [PR #47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47), merged at `da2f7dd`. The mapping identifies UI/API mismatches and ten open decisions (D1–D10). Teammate review and decision records are pending. |
-| US-01 frontend implementation | [PR #49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) — open; review and integration status pending. |
-| CI and test reporting | [PR #50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) — open; CI workflow and reporting work is not yet recorded as complete. |
+| US-01 frontend implementation | [PR #49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49), merged into `sprint-3` on 13 December 2026. Its head `f18125c` is in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
+| CI and test reporting | [PR #50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50), merged into `sprint-3` on 13 December 2026. Its head `df187d8` is in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
+| US-01 QA verification | [PR #51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51), closed without merging on 13 December 2026 after [anyx05's approval](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51#pullrequestreview-6320335953). As [recorded in the PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51#issuecomment-7673900055), its head `94a5f8d` and both changed files are already in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
 | Backend and frontend implementation | In progress. Do not treat closed backlog issues or documentation-only PRs as proof that business functionality is implemented. |
 | Test and coverage evidence | Final Sprint 3 test commands, results and coverage report are pending. Existing foundation checks are not evidence that the complete MVP has passed. |
 | Assessed commit and tag | Pending final review, required passing checks and confirmation of the exact assessed commit. |
@@ -114,9 +115,9 @@ and protected `main` was at `e713829`. Both were ancestors of the candidate.
 | Source | Verified contribution | Review and CI evidence |
 | --- | --- | --- |
 | `sprint-3` · `5e85a1b` | Kickoff, MVP definition, UI mapping, US-01 FastAPI/PostgreSQL, and QA and submission tracking. | [#46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), [#47](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47) and [#48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48) are merged. [Aslı's kickoff approval](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7621018315) and [Elif's scope confirmation](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46#issuecomment-7622660092) are in the discussion. |
-| `feature/us-01-frontend-client` · `f18125c` | Live identity client, role-specific navigation, session restoration, demo control gating, and a Vite API proxy. | [#49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) is open. [QA commented on an earlier head](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49#pullrequestreview-6306788350). [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48889852812) passed five jobs. |
-| `feature/sprint-3-ci-reports` · `df187d8` | Runs CI for sprint pushes and PRs and uploads backend JUnit and coverage reports. | [#50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) is open. [QA reviewed with comments](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50#pullrequestreview-6306345726). [Exact-head CI and reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48396268094) passed five jobs and published `backend-test-reports`. |
-| `feature/us-01-qa-verification` · `94a5f8d` | Missing-field and JWT expiry tests, story decision records and verification cases. | [#51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51) is open. [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49026868469) passed five jobs. |
+| `feature/us-01-frontend-client` · `f18125c` | Live identity client, role-specific navigation, session restoration, demo control gating, and a Vite API proxy. | [#49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49) was open at this review and later merged into `sprint-3`. [QA commented on an earlier head](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49#pullrequestreview-6306788350). [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48889852812) passed five jobs. |
+| `feature/sprint-3-ci-reports` · `df187d8` | Runs CI for sprint pushes and PRs and uploads backend JUnit and coverage reports. | [#50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50) was open at this review and later merged into `sprint-3`. [QA reviewed with comments](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50#pullrequestreview-6306345726). [Exact-head CI and reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/48396268094) passed five jobs and published `backend-test-reports`. |
+| `feature/us-01-qa-verification` · `94a5f8d` | Missing-field and JWT expiry tests, story decision records and verification cases. | [#51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51) was open at this review and later closed without merging, as its content was already in `develop`. [Exact-head CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49026868469) passed five jobs. |
 
 ### Sprint 3 requirement status
 
@@ -177,3 +178,11 @@ final implementation and verify the full live MVP journey.
 US-08–10 and US-13 need agreement on the live evidence contract before the
 remaining routes can ship. Final teammate review, the assessed tag and the
 submission links remain open.
+
+### PR #53 status
+
+Elif and Jumanah approved the evidence behavior (DEC-01–03).
+[PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53) implements the
+US-08–10 and US-13 backend and is open with a teammate review required. It is
+not in `develop`, and the browser evidence flow is not integrated yet. Update
+the README status when the backend and the browser flow are merged.
