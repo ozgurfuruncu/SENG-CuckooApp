@@ -305,23 +305,27 @@ paths:
       operationId: submitTaskEvidence
       summary: Assigned task taker uploads permitted task evidence
       description: >
-        A held simulated payment is required. The worker may resubmit after
-        REVISION_REQUESTED. Only the assigned task taker may upload. Uploaded
-        files require validation and protected storage.
+        Only the assigned task taker may upload, while ASSIGNED or
+        REVISION_REQUESTED with HELD_SIMULATED payment. Each valid upload moves
+        the task to EVIDENCE_SUBMITTED under the same hold. Duplicate or
+        ineligible submissions return 409 EVIDENCE_SUBMISSION_CONFLICT.
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [photos, notes]
+              required: [photos, notes, permissionConfirmed]
+              additionalProperties: false
               properties:
                 photos:
                   type: array
                   minItems: 1
                   maxItems: 5
+                  description: Decodable JPEG or PNG, up to 10 MiB per photo and 50 MiB of image bytes per submission.
                   items: {type: string, format: binary}
                 notes: {type: string, minLength: 10, maxLength: 2000}
+                permissionConfirmed: {type: boolean, const: true, description: The task taker confirms the required owner and location permission was obtained. Send the multipart field as true.}
       responses:
         '201':
           description: Evidence submission recorded
@@ -337,7 +341,10 @@ paths:
       tags: [Evidence]
       operationId: listTaskEvidence
       summary: List evidence metadata for an authorized task participant
-      description: Photo content must be served using authorized, access-controlled file endpoints.
+      description: >
+        The task owner and assigned task taker can read private submissions,
+        newest first. This includes the revision reason on a reviewed
+        submission. Evidence expires 30 days after completion or cancellation.
       responses:
         '200':
           description: Authorized evidence metadata
@@ -349,6 +356,30 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+      - {in: path, name: evidenceId, required: true, schema: {type: string}}
+      - {in: path, name: photoId, required: true, schema: {type: string}}
+    get:
+      tags: [Evidence]
+      operationId: getEvidencePhoto
+      summary: View a private evidence photo
+      description: >
+        Requires the task owner or assigned task taker. The task, submission,
+        and photo must match. An absent, expired or mismatched photo returns
+        404 for an authorized caller.
+      responses:
+        '200':
+          description: Authorized private photo
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+            image/png:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /tasks/{taskId}/review:
     parameters:
       - $ref: '#/components/parameters/TaskId'
@@ -357,9 +388,11 @@ paths:
       operationId: reviewTaskEvidence
       summary: Employer approves evidence or requests revised evidence
       description: >
-        APPROVE is allowed only in EVIDENCE_SUBMITTED and with HELD_SIMULATED
-        payment. Approval atomically sets task COMPLETED and records
-        RELEASED_SIMULATED. REQUEST_REVISION records REVISION_REQUESTED.
+        The owning employer reviews the current evidenceId while the task is
+        EVIDENCE_SUBMITTED and payment is HELD_SIMULATED. A stale, repeated,
+        or ineligible review returns 409 EVIDENCE_REVIEW_CONFLICT.
+        REQUEST_REVISION requires a trimmed nonblank reason and preserves the
+        hold. APPROVE atomically records COMPLETED and RELEASED_SIMULATED.
       requestBody:
         required: true
         content:
@@ -537,7 +570,7 @@ components:
         disclaimer: {type: string, const: No real money is moved.}
     EvidenceSubmission:
       type: object
-      required: [id, taskId, workerId, photoCount, notes, submittedAt]
+      required: [id, taskId, workerId, photoCount, notes, submittedAt, photos, revisionReason]
       properties:
         id: {type: string, example: EVD-101}
         taskId: {type: string, example: TASK-001}
@@ -545,12 +578,32 @@ components:
         photoCount: {type: integer, minimum: 1}
         notes: {type: string}
         submittedAt: {type: string, format: date-time}
+        photos:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: {$ref: '#/components/schemas/EvidencePhoto'}
+        revisionReason: {type: [string, 'null'], maxLength: 500}
+    EvidencePhoto:
+      type: object
+      required: [id, mediaType]
+      properties:
+        id: {type: string}
+        mediaType: {type: string, enum: [image/jpeg, image/png]}
     ReviewRequest:
       type: object
-      required: [decision]
+      required: [decision, evidenceId]
       properties:
         decision: {type: string, enum: [APPROVE, REQUEST_REVISION]}
+        evidenceId: {type: string, minLength: 1}
         note: {type: string, maxLength: 500}
+      if:
+        properties:
+          decision: {const: REQUEST_REVISION}
+      then:
+        required: [note]
+        properties:
+          note: {pattern: '\S'}
     TaskEvent:
       type: object
       required: [id, taskId, actorId, action, occurredAt]

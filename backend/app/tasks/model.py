@@ -84,6 +84,7 @@ tasks = Table(
     Column("status", String(32), nullable=False),
     Column("payment_simulation_status", String(32), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("terminal_at", DateTime(timezone=True)),
 )
 
 
