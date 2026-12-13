@@ -85,6 +85,9 @@ The backend suite tests the actual app: health success/failure, contract parity,
 database-engine lifecycle, signup, sign-in, own-profile reads and repeatable
 migrations. PostgreSQL integration runs when BOOTSTRAP_TEST_DATABASE_URL names an
 isolated test database; CI provides it. Local SQLite is not PostgreSQL evidence.
+CI also runs the live HTTP acceptance suite against FastAPI backed by a second
+PostgreSQL database. To run it locally, set `CUCKOO_MVP_API_URL` to the API's
+`/api/v1/` URL on a disposable Compose stack.
 The `tests/unit` selection verifies contract and domain rules without a database
 or network and measures coverage across `app`. CI publishes its JUnit and
 coverage XML alongside the combined reports in `backend-test-reports`.
@@ -100,8 +103,8 @@ backend mirrors the backend job result without running the suite twice.
 
 The contract is `api/openapi.yaml`. The first identity revision creates the
 accounts table. Revision `0003_profiles_tasks` preserves those accounts and adds
-profile fields, tasks, applications and simulated hold state. The private
-evidence operations remain subject to their own contract and acceptance review.
+profile fields, tasks, applications and simulated hold state. Revision
+`0004_private_evidence` adds private evidence and linked photo storage.
 [Contract reconciliation](contract-reconciliation.md)
 
 ### Run the live Sprint 3 checkpoint in Compose
@@ -111,3 +114,5 @@ Set `VITE_IDENTITY_API=live` in the repository-root `.env` or shell, then run
 frontend container's internal proxy. The live checkpoint supports signup and
 sign-in, profile edits, task posting and discovery, applications, assignment,
 and simulated hold. Use two separate browser contexts for the two roles.
+For evidence upload and review, use the
+[approved backend contract and client handoff](specs/sprint-3-technical-confirmations.md#approved-evidence-behavior-and-frontend-handoff).

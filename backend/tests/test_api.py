@@ -88,6 +88,8 @@ def test_generated_contract_matches_implemented_slice(bootstrap_engine):
         "/health", "/auth/register", "/auth/login", "/me", "/tasks", "/tasks/{taskId}",
         "/tasks/{taskId}/applications", "/tasks/{taskId}/assignment",
         "/tasks/{taskId}/payment-simulation/hold",
+        "/tasks/{taskId}/evidence", "/tasks/{taskId}/review",
+        "/tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}",
     }
     assert set(generated["paths"]) == implemented
     assert generated["paths"]["/health"] == CONTRACT["paths"]["/health"]
@@ -120,10 +122,12 @@ def test_sprint_migration_retains_identity_data_and_is_reversible(tmp_path, monk
             ))
         command.upgrade(config, "head")
         command.upgrade(config, "head")
-        expected_tables = ["accounts", "alembic_version", "task_applications", "tasks"]
+        expected_tables = [
+            "accounts", "alembic_version", "evidence_photos", "evidence_submissions", "task_applications", "tasks",
+        ]
         assert inspect(engine).get_table_names() == expected_tables
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_profiles_tasks"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004_private_evidence"
             assert connection.execute(text("SELECT skills FROM accounts WHERE id = 'existing'")).scalar_one() == "[]"
         command.downgrade(config, "0002_identity")
         assert inspect(engine).get_table_names() == ["accounts", "alembic_version"]
@@ -148,7 +152,7 @@ def test_postgresql_connectivity_migrations_and_health(monkeypatch):
         assert engine.dialect.name == "postgresql"
         with engine.connect() as connection:
             assert connection.execute(text("SELECT 1")).scalar_one() == 1
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_profiles_tasks"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004_private_evidence"
         with TestClient(create_app(engine)) as client:
             assert client.get("/api/v1/health").json() == {"status": "ok", "database": "up"}
     finally:

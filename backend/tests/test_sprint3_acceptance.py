@@ -3,6 +3,7 @@
 import base64
 import os
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from pathlib import Path
 from threading import Barrier
 from uuid import uuid4
@@ -11,6 +12,7 @@ import httpx
 import pytest
 import yaml
 from jsonschema import Draft202012Validator
+from PIL import Image
 
 
 CONTRACT_PATH = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
@@ -18,7 +20,7 @@ CONTRACT = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
 PASSWORD = "Sprint3-local-QA!"
 # Synthetic 1×1 PNG. The fixture contains no vehicle or personal information.
 PHOTO = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNIKGgAAAKEAVE/5TxvAAAAAElFTkSuQmCC"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQMnYBAAEUAJrDMPi0AAAAAElFTkSuQmCC"
 )
 
 
@@ -152,7 +154,10 @@ def test_us03_rejected_task_creation_is_absent_from_discovery(api):
 
 
 def upload_photo(api, path, auth, notes):
-    return api.post(path, headers=auth, data={"notes": notes}, files={"photos": ("synthetic.png", PHOTO, "image/png")})
+    return api.post(
+        path, headers=auth, data={"notes": notes, "permissionConfirmed": "true"},
+        files={"photos": ("synthetic.png", PHOTO, "image/png")},
+    )
 
 
 def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api):
@@ -200,7 +205,9 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     # US-07/08/13: one simulated hold, no partial evidence for a bad upload, and private metadata.
     evidence_path = f"{path}/evidence"
     review_path = f"{path}/review"
-    check_problem(api.post(review_path, json={"decision": "APPROVE"}, headers=employer_auth), 409)
+    premature = {"decision": "APPROVE", "evidenceId": uuid4().hex}
+    check_problem(api.post(review_path, json=premature, headers=employer_auth), 409)
+    check_problem(upload_photo(api, evidence_path, winner_auth, "Front exterior condition recorded."), 409)
     hold_path = f"{path}/payment-simulation/hold"
     held = check_response(api.post(hold_path, headers=employer_auth), 200, "PaymentSimulation")
     assert held["taskId"] == task["id"] and held["status"] == "HELD_SIMULATED"
@@ -210,7 +217,11 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     assert empty_evidence.status_code == 200 and empty_evidence.json() == []
     first_evidence = check_response(upload_photo(api, evidence_path, winner_auth, "Front exterior condition recorded."), 201, "EvidenceSubmission")
     assert first_evidence["workerId"] == winner["id"] and first_evidence["photoCount"] == 1
+    assert first_evidence["revisionReason"] is None
+    photo_path = f"{evidence_path}/{first_evidence['id']}/photos/{first_evidence['photos'][0]['id']}"
     check_problem(api.get(evidence_path), 401)
+    check_problem(api.get(photo_path), 401)
+    check_problem(api.get(photo_path, headers=losing_auth), 403)
     denied = check_problem(api.get(evidence_path, headers=losing_auth), 403)
     assert first_evidence["notes"] not in str(denied)
     assert first_evidence["id"] not in str(denied)
@@ -218,15 +229,30 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
         visible = api.get(evidence_path, headers=participant_auth)
         assert visible.status_code == 200
         assert first_evidence["id"] in {item["id"] for item in visible.json()}
+        photo = api.get(photo_path, headers=participant_auth)
+        assert photo.status_code == 200
+        assert photo.headers["content-type"] == "image/png"
+        assert "no-store" in photo.headers["cache-control"]
+        with Image.open(BytesIO(photo.content)) as image:
+            assert image.size == (1, 1) and image.convert("RGB").getpixel((0, 0)) == (34, 51, 68)
 
     # US-09/10: owner requests a revision, the worker resubmits, and completion survives a reread.
+    reason = "Please document the rear exterior as well."
     revised = check_response(api.post(review_path, json={
-        "decision": "REQUEST_REVISION", "note": "Please document the rear exterior as well.",
+        "decision": "REQUEST_REVISION", "evidenceId": first_evidence["id"], "note": reason,
     }, headers=employer_auth), 200, "Task")
     assert revised["status"] == "REVISION_REQUESTED" and revised["paymentSimulationStatus"] == "HELD_SIMULATED"
+    readback = api.get(evidence_path, headers=winner_auth)
+    assert readback.status_code == 200
+    assert readback.json()[0]["revisionReason"] == reason
     resubmitted = check_response(upload_photo(api, evidence_path, winner_auth, "Rear exterior condition recorded."), 201, "EvidenceSubmission")
     assert resubmitted["id"] != first_evidence["id"]
-    approval = {"decision": "APPROVE"}
+    mixed_photo_path = f"{evidence_path}/{first_evidence['id']}/photos/{resubmitted['photos'][0]['id']}"
+    check_problem(api.get(mixed_photo_path, headers=employer_auth), 404)
+    stale_approval = {"decision": "APPROVE", "evidenceId": first_evidence["id"]}
+    stale = check_problem(api.post(review_path, json=stale_approval, headers=employer_auth), 409)
+    assert stale["code"] == "EVIDENCE_REVIEW_CONFLICT"
+    approval = {"decision": "APPROVE", "evidenceId": resubmitted["id"]}
     completed = check_response(api.post(review_path, json=approval, headers=employer_auth), 200, "Task")
     check_problem(api.post(review_path, json=approval, headers=employer_auth), 409)
     persisted = check_response(api.get(path, headers=employer_auth), 200, "Task")

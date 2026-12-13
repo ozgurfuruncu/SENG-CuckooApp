@@ -1,8 +1,7 @@
 # Sprint 3 technical confirmations
 
-These responses record the US-01–07 behavior for the consolidation review and
-the proposed technical decisions for the remaining evidence stories. Elif's
-recorded product decisions and the reviewed OpenAPI govern the implementation.
+As approved by Elif and Jumanah, these decisions govern the Sprint 3 backend
+for US-01–10 and US-13. Use the canonical OpenAPI for the integration payloads.
 [OpenAPI](../../api/openapi.yaml) · [MVP definition](sprint-3-mvp.md) · [QA plan](sprint-3-qa-test-plan.md)
 
 ## US-01 identity and UI decisions
@@ -27,10 +26,8 @@ code. [Identity routes](../../backend/app/identity/routes.py) · [UI error mappi
 - **D7 signup.** Registration returns `201 Profile`. The live screen clears the
   password and redirects to `/signin` with a success notice. Sign-in then calls
   `GET /me` to select the dashboard using the server-resolved role. [Live signup screen](../../frontend/src/components/cuckoo/auth-screen.tsx) · [Elif's US-01 acceptance mapping](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/1#issuecomment-7623192484)
-- **D9 city.** The current contract allows an omitted or null city at signup
-  for either role. US-05 requires a nonblank declared city before a task taker
-  applies. The Sprint 3 brief's wording about mandatory task-taker signup city
-  remains open with Elif. [D9 discussion](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7652008688)
+- **D9 city.** Signup allows an omitted or null city for either role. US-05
+  requires a nonblank self-declared city before a task taker applies.
 - **D10 errors.** The browser selects localized text using the identity codes
   above. The frontend and QA can use the same codes for their mappings and
   assertions. [UI mapping](US-01-ui-mapping.md#open-ui-decisions)
@@ -46,36 +43,25 @@ code. [Identity routes](../../backend/app/identity/routes.py) · [UI error mappi
 | US-06 assign | Only the owning employer lists applicants or selects one application for an open task. A missing task returns `404 TASK_NOT_FOUND`. An application absent from the open task, including one for a different task, returns `404 APPLICATION_NOT_FOUND`. The task locks during selection. The winner becomes the assigned worker in one transaction, unselected applications stay stored, and a repeated or losing selection receives `409 TASK_NOT_OPEN`. [US-06 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/6) · [Assignment route](../../backend/app/applications/routes.py) |
 | US-07 simulate hold | Only the owning employer can change the payment simulation from `NOT_HELD` to `HELD_SIMULATED` on an `ASSIGNED` task. The task stays assigned. A repeat, concurrent loser or ineligible state returns `409 PAYMENT_HOLD_CONFLICT`. A wrong role or non-owner returns `403 FORBIDDEN`, and a missing task returns `404 TASK_NOT_FOUND`. The response includes the simulation disclaimer. [US-07 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/7) · [Hold route](../../backend/app/simulated_payment/routes.py) |
 
-## US-08 through US-10 and US-13 proposals for Elif and Jumanah
+## Approved evidence behavior and frontend handoff
 
-- **Upload and storage.** Allow only the assigned task taker to upload from
-  `ASSIGNED` or `REVISION_REQUESTED` while payment is `HELD_SIMULATED`. A valid
-  submission sets `EVIDENCE_SUBMITTED` under the same hold. Keep the current
-  bounds of 1–5 photos and 10–2,000 characters of notes. Verify actual decoded
-  JPEG or PNG data and bound the multipart read before persisting. For the
-  Compose demo, propose private PostgreSQL storage for bounded bytes and
-  metadata so the evidence rows, bytes and task transition commit together.
-  Elif and Jumanah still need to confirm the live limits, worker photo-permission
-  acknowledgement and retention policy. The prototype used 10 MiB per image,
-  50 MiB of image bytes per submission and 30 days after completion or
-  cancellation. Retention for abandoned tasks and deletion from backups need an
-  explicit decision. [US-08 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/8) · [Sprint 2 design rules](../sprint-2-evidence-decisions.md)
-- **Revision and approval.** Require the owning employer, state
-  `EVIDENCE_SUBMITTED`, an active simulated hold and the current evidence ID for
-  both decisions. Propose a trimmed nonblank revision reason of up to 500
-  characters and an optional approval note. Expose the revision reason through
-  authorized evidence metadata so the assigned worker can resubmit. Bind the
-  decision to the current submission and return `409` on a stale ID, ineligible
-  state or repeat. Serialize competing reviews on the task row. Approval records
-  the review, `COMPLETED` and `RELEASED_SIMULATED` in one transaction. Confirm
-  the live review request fields, revision note policy and response codes with
-  Elif and Jumanah. [US-09 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/9) · [US-10 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/10)
-- **Evidence access.** Propose metadata and photo access for the task owner and
-  the assigned task taker. Use opaque photo IDs and an authenticated
-  `GET /tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}`. Check the caller
-  and all three identifiers before returning bytes. Return `401` for an invalid
-  session, `403` for a caller outside the participant rule and `404` for an
-  absent or mismatched photo in an authorized task. Keep evidence content and
-  revision notes out of task list and detail responses. Confirm the participant
-  matrix, route, identifiers and exact errors with Elif and Jumanah before
-  implementation. [US-13 issue](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/13) · [Contract reconciliation](../contract-reconciliation.md)
+All paths are relative to `/api/v1`. Send the live session bearer token on each
+request. Refresh the task and evidence list after a successful mutation or a
+`409` so the user sees the persisted state.
+
+| Operation | Frontend contract |
+| --- | --- |
+| Submit or resubmit | `POST /tasks/{taskId}/evidence` with `FormData`. Append each file under `photos`, the text under `notes`, and `permissionConfirmed` as `true`. The task taker attests that owner and location permission was obtained. The browser sets the multipart header and boundary. Accept 1–5 decoded JPEG/PNG files, up to 10 MiB per photo and 50 MiB of image bytes total, and notes of 10–2,000 characters. Allowed states are `ASSIGNED` and `REVISION_REQUESTED` under `HELD_SIMULATED`. A valid submission returns `201` and moves the task to `EVIDENCE_SUBMITTED` in the same transaction. Bad input returns `400 INVALID_INPUT`. A conflicting state or hold returns `409 EVIDENCE_SUBMISSION_CONFLICT`. |
+| View submissions | `GET /tasks/{taskId}/evidence` returns submissions newest first with `photos` (each `id` and `mediaType`) and `revisionReason` (text or null). Only the owning employer and assigned task taker can read the private data. |
+| View photos | `GET /tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}` returns JPEG or PNG bytes. Fetch with the bearer token, render a blob object URL, and revoke it when the view is closed. Invalid auth returns `401`, a caller outside the participant rule gets `403`, and an absent, mismatched or expired photo returns `404` for an authorized participant. |
+| Request revision or approve | `POST /tasks/{taskId}/review` with JSON `{decision, evidenceId, note?}`. Use the displayed submission ID. Only the owning employer can review in `EVIDENCE_SUBMITTED` under `HELD_SIMULATED`. A revision needs a trimmed nonblank reason and a note field of up to 500 characters. Approval notes are optional. Revision preserves the hold. Approval records the review, `COMPLETED`, and `RELEASED_SIMULATED` atomically. A stale, repeated or ineligible review returns `409 EVIDENCE_REVIEW_CONFLICT`. |
+
+PostgreSQL stores evidence and media privately. Evidence is unavailable at the
+30-day retention boundary after a terminal task transition. The API's hourly
+cleanup removes the expired notes, review data and image bytes while preserving
+the task's completed state. Use synthetic photos for the assessed demo.
+Abandoned-task and backup retention still require a policy before using real
+photos. [US-08](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/8) ·
+[US-09](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/9) ·
+[US-10](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/10) ·
+[US-13](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/13)

@@ -1,5 +1,6 @@
 """Cuckoo API entry point."""
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from typing import Literal
@@ -13,6 +14,9 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .applications.routes import router as applications_router
+from .evidence.retention import maintain_evidence_retention
+from .evidence.review import router as evidence_review_router
+from .evidence.routes import router as evidence_router
 from .foundation.database import create_database_engine
 from .foundation.problems import Problem, ProblemBody, problem_response
 from .identity.routes import router as identity_router
@@ -39,11 +43,20 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
         api.state.signing_key = create_signing_key()
         engine = database_engine if database_engine is not None else create_database_engine()
         api.state.database_engine = engine
+        stop_retention = asyncio.Event()
+        retention = (
+            asyncio.create_task(maintain_evidence_retention(engine, stop_retention))
+            if database_engine is None else None
+        )
         try:
             yield
         finally:
-            if database_engine is None:
-                engine.dispose()
+            if retention is not None:
+                stop_retention.set()
+                try:
+                    await retention
+                finally:
+                    engine.dispose()
 
     api = FastAPI(title="Cuckoo API", version="0.2.1-draft")
     api.add_exception_handler(Problem, problem_response)
@@ -78,6 +91,8 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
     api.include_router(tasks_router)
     api.include_router(applications_router)
     api.include_router(simulated_payment_router)
+    api.include_router(evidence_router)
+    api.include_router(evidence_review_router)
     generate_openapi = api.openapi
 
     def documented_openapi():

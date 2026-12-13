@@ -12,8 +12,8 @@ capacity-dependent and use their own issues if scheduled. Email confirmation is
 deferred. All profile attributes remain self-declared.
 [Sprint plan](../sprint-3-plan.md) · [Issue index](../issue-index.md)
 
-[PR #52 technical confirmations](sprint-3-technical-confirmations.md) record
-the implementation choices for US-01–07 and the remaining evidence decisions.
+[Sprint 3 technical confirmations](sprint-3-technical-confirmations.md) record
+the agreed backend behavior and the evidence API handoff for integration.
 
 ## Shared contract and handoff
 
@@ -34,9 +34,9 @@ This definition maps the contract and proposes decisions for review.
 | US-05 | `applyForTask` · `POST /tasks/{taskId}/applications` → `201 TaskApplication`. | Apply from task detail with an optional note. Submit `{}` for no note. Display the caller's application status using the reviewed read model. | AC01–04. One application per worker/task even under concurrent requests, `409` for duplicate or non-open task, missing city, wrong actor and unauthorized access with zero writes. |
 | US-06 | `listTaskApplications` · `GET /tasks/{taskId}/applications` → `200 TaskApplication[]`. `assignTask` · `POST /tasks/{taskId}/assignment` → `200 Task`. | Employer's applicant list and single-worker selector. Use `applicationId` and refetch after assignment or conflict. | AC01–05. Owner-only list and assignment under the reviewed matrix. Two concurrent selections produce one winner and one `409`. Verify missing or mispaired application and no partial assignment. |
 | US-07 | `simulatePaymentHold` · `POST /tasks/{taskId}/payment-simulation/hold` → `200 PaymentSimulation`. | Employer triggers an explicit hold after assignment. Display simulated status and refresh the task. | AC01–04. A single hold for an assigned task, `409` for repeat or ineligible state, and forbidden caller leaves task and payment unchanged. |
-| US-08 | `submitTaskEvidence` · `POST /tasks/{taskId}/evidence` → `201 EvidenceSubmission` with multipart `photos` and `notes`. | `/taker/tasks/$taskId/evidence`. File count, upload progress or pending state, validation and resubmission. | AC01–04. Submit 1–5 photos with notes from 10–2,000 characters. Test rejected file limits, actor, hold and state. Assert zero partial writes. |
-| US-09/10 | `reviewTaskEvidence` · `POST /tasks/{taskId}/review` → `200 Task` for `REQUEST_REVISION` or `APPROVE`. US-09 also uses `submitTaskEvidence` for resubmission. | Employer review, task taker sees the revision reason, resubmits, then both see completion and simulated release. | US-09 AC01–04 and US-10 AC01–04. Review only as owner, resubmit under the same hold, reject invalid and repeated decisions without writes, and verify completion and release commit together. |
-| US-13 | `listTaskEvidence` · `GET /tasks/{taskId}/evidence` → `200 EvidenceSubmission[]`. Photo content route needs a reviewed contract change. | Participant-only gallery. Request photos through the approved authenticated route. | AC01–04. Owner and assigned taker can read metadata and photos. No token, unselected applicant, unrelated account and mismatched task/photo ID disclose neither content nor private metadata. |
+| US-08 | `submitTaskEvidence` · `POST /tasks/{taskId}/evidence` → `201 EvidenceSubmission` with multipart `photos`, `notes`, and `permissionConfirmed`. | `/taker/tasks/$taskId/evidence`. Permission acknowledgement, file count, pending state, validation and resubmission. | AC01–04. Submit 1–5 photos with notes from 10–2,000 characters. Test rejected file limits, actor, hold and state. Assert zero partial writes. |
+| US-09/10 | `reviewTaskEvidence` · `POST /tasks/{taskId}/review` → `200 Task` for `REQUEST_REVISION` or `APPROVE` on the specified `evidenceId`. US-09 also uses `submitTaskEvidence` for resubmission. | Employer review, task taker sees the revision reason, resubmits, then both see completion and simulated release. | US-09 AC01–04 and US-10 AC01–04. Review only as owner, resubmit under the same hold, reject invalid and repeated decisions without writes, and verify completion and release commit together. |
+| US-13 | `listTaskEvidence` · `GET /tasks/{taskId}/evidence` → `200 EvidenceSubmission[]`. `getEvidencePhoto` · `GET /tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}` → `200` JPEG or PNG bytes. | Participant-only gallery. Send the session bearer token for metadata and photo requests. | AC01–04. Owner and assigned taker can read metadata and photos. No token, unselected applicant, unrelated account and mismatched task/photo ID disclose neither content nor private metadata. |
 
 The existing Turkish routes live in the [React router](../../frontend/src/router.tsx).
 Use shared HTTP request/response fixtures derived from the reviewed OpenAPI.
