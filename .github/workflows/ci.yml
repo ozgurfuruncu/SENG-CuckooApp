@@ -137,7 +137,8 @@ jobs:
       - run: npm run build
   compose:
     name: Stack A Compose smoke
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supplies Chromium for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     env:
       BOOTSTRAP_COMPOSE_PROJECT: cuckoo-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
