@@ -4,10 +4,11 @@
 import { createIdentityClient } from "./client.ts";
 import { createSessionStore } from "./session.ts";
 
-export const LIVE_IDENTITY = import.meta.env.VITE_IDENTITY_API === "live";
+export const LIVE_IDENTITY = import.meta.env?.VITE_IDENTITY_API === "live";
+export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "/api/v1";
 
 export const identityClient = createIdentityClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL || "/api/v1",
+  baseUrl: API_BASE_URL,
 });
 
 export const sessionStore = createSessionStore(

@@ -19,18 +19,29 @@ export function toTaskView(task: TaskSummary): Task {
 export function useWorkflowQuery<T>(load: () => Promise<ClientResult<T>>) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<ClientResult<T> | null>(null);
+  const [pending, setPending] = useState(true);
 
   useEffect(() => {
     let active = true;
     void load().then((response) => {
-      if (active) setResult(response);
+      if (active) {
+        setResult(response);
+        setPending(false);
+      }
     });
     return () => {
       active = false;
     };
   }, [load, version]);
 
-  return { result, refresh: () => setVersion((previous) => previous + 1) };
+  return {
+    result,
+    pending,
+    refresh: () => {
+      setPending(true);
+      setVersion((previous) => previous + 1);
+    },
+  };
 }
 
 export function WorkflowResult<T>({

@@ -72,7 +72,7 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-interface ApiOptions {
+export interface ApiOptions {
   baseUrl: string;
   fetch?: typeof fetch;
 }
@@ -87,6 +87,7 @@ export function createApiRequest({
     path: string,
     init: RequestInit,
     guard: (v: unknown) => v is T,
+    readBody: (response: Response) => Promise<unknown> = readJson,
   ): Promise<ClientResult<T>> {
     let response: Response;
     try {
@@ -94,22 +95,22 @@ export function createApiRequest({
     } catch {
       return { ok: false, failure: { kind: "network" } };
     }
-    const body = await readJson(response);
     if (!response.ok)
       return {
         ok: false,
         failure: {
           kind: "http",
           status: response.status,
-          problem: asProblem(body),
+          problem: asProblem(await readJson(response)),
         },
       };
-    return guard(body)
-      ? { ok: true, data: body }
-      : {
-          ok: false,
-          failure: { kind: "invalid-response", status: response.status },
-        };
+    try {
+      const body = await readBody(response);
+      if (guard(body)) return { ok: true, data: body };
+    } catch {
+      // A response body can fail to decode or be interrupted after fetch resolves.
+    }
+    return { ok: false, failure: { kind: "invalid-response", status: response.status } };
   };
 }
 

@@ -75,13 +75,13 @@ new Sprint 1 gate. Its final-head checks and teammate review belong in the PR
 record, without a further commit solely to record that commit's own evidence.
 # Sprint 3 submission and evidence tracking
 
-**Status: In progress — 11 December 2026.** This section tracks the Sprint 3 MVP work and submission evidence. It is not a final submission receipt. No assessed release tag or final acceptance is claimed at this stage.
+**Status: Candidate verification and teammate review — 14 December 2026.**
 
 ## Required evidence
 
 | Item | Current evidence / state |
 |---|---|
-| Repository and integration branch | [SENG-CuckooApp](https://github.com/ozgurfuruncu/SENG-CuckooApp), Sprint 3 work on `sprint-3`. |
+| Team and repository | SENG 321 Team 5. [Team responsibilities](../team-raci.md) · [SENG-CuckooApp](https://github.com/ozgurfuruncu/SENG-CuckooApp). Integrate into protected `develop` and promote the reviewed candidate to protected `main`. |
 | Sprint plan and scope | [Sprint 3 plan](../sprint-3-plan.md) records the proposed MVP scope, WBS, ownership and schedule. |
 | Kickoff and ownership | [PR #46](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/46), merged at `c535a42`. Scrum Master kickoff approval was recorded in a PR comment. This is not a formal GitHub Approved review. |
 | MVP definition | [PR #48](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/48), merged at `ff4b42c`. The MVP definition was documented; separate team review and approval evidence remains to be recorded. |
@@ -89,10 +89,10 @@ record, without a further commit solely to record that commit's own evidence.
 | US-01 frontend implementation | [PR #49](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/49), merged into `sprint-3` on 13 December 2026. Its head `f18125c` is in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
 | CI and test reporting | [PR #50](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/50), merged into `sprint-3` on 13 December 2026. Its head `df187d8` is in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
 | US-01 QA verification | [PR #51](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51), closed without merging on 13 December 2026 after [anyx05's approval](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51#pullrequestreview-6320335953). As [recorded in the PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/51#issuecomment-7673900055), its head `94a5f8d` and both changed files are already in `develop` through [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52). |
-| Backend and frontend implementation | In progress. Do not treat closed backlog issues or documentation-only PRs as proof that business functionality is implemented. |
-| Test and coverage evidence | Final Sprint 3 test commands, results and coverage report are pending. Existing foundation checks are not evidence that the complete MVP has passed. |
-| Assessed commit and tag | Pending final review, required passing checks and confirmation of the exact assessed commit. |
-| Working application and demo | URL, startup instructions and reproducible demo evidence to be added after verification. |
+| Backend and frontend implementation | [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52) covers the workflow through simulated hold. [PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53) adds the evidence backend. The live browser candidate connects the evidence, revision and completion screens. [OpenAPI](../../api/openapi.yaml) |
+| Test and coverage evidence | [PR #53 CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49122785275) records the 112-case backend suite and 37 unit tests at 58.30% line coverage. The full browser acceptance test and separate report are described in the [development guide](../development.md#run-the-live-sprint-3-checkpoint-in-compose). Link the final promotion CI and artifacts after review and merge. |
+| Assessed commit and tag | Target tag `sprint-3`. Publish it on the exact reviewed and passing `main` commit. |
+| Working application and demo | The Compose web app runs at `http://localhost:5173` with the [live-mode configuration](../development.md#run-the-live-sprint-3-checkpoint-in-compose). Use synthetic images for the assessment. |
 | Final submission review | Pending genuine teammate review and recorded submission evidence. |
 
 ## Remaining submission actions
@@ -179,10 +179,16 @@ US-08–10 and US-13 need agreement on the live evidence contract before the
 remaining routes can ship. Final teammate review, the assessed tag and the
 submission links remain open.
 
-### PR #53 status
+### Evidence backend and browser candidate
 
 Elif and Jumanah approved the evidence behavior (DEC-01–03).
-[PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53) implements the
-US-08–10 and US-13 backend and is open with a teammate review required. It is
-not in `develop`, and the browser evidence flow is not integrated yet. Update
-the README status when the backend and the browser flow are merged.
+[Jumanah approved the backend PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53#pullrequestreview-6322255890)
+at `d6a4720`, and it merged into `develop` at `194411b`. Özgür's
+[live-mode documentation](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/55)
+and Emir's [DevOps baseline report](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/56)
+were also reviewed and merged. The DevOps report captures the state before the
+browser evidence integration.
+
+The browser acceptance uses synthetic uploads and a separate account to verify
+private reads. Cite the reviewed browser PR and final Actions reports in the
+promotion PR before tagging.
