@@ -15,7 +15,11 @@ Open http://localhost:5173, http://localhost:8000/api/v1/health or
 http://localhost:8000/api/v1/docs. The public health operation returns 200 with
 `{"status":"ok","database":"up"}` after SELECT 1, or a fixed 503 body with
 status unavailable/database down. Connection errors and credentials are not exposed.
-The web demo uses fictional state in memory. See the [frontend integration record](sprint-2-lovable-integration.md).
+By default Compose builds the web app in mock mode (`VITE_IDENTITY_API`
+defaults to `mock`). The browser then uses fictional state in memory and does not
+call the API. See the [frontend integration record](sprint-2-lovable-integration.md).
+To use the live API instead, build with `VITE_IDENTITY_API=live` as described in
+[Run the live Sprint 3 checkpoint in Compose](#run-the-live-sprint-3-checkpoint-in-compose).
 
 Stop with `docker compose down`; do not add `-v` when preserving data. The Compose
 project/volume names remain compatible with the previously tested foundation.
