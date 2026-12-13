@@ -178,3 +178,11 @@ final implementation and verify the full live MVP journey.
 US-08–10 and US-13 need agreement on the live evidence contract before the
 remaining routes can ship. Final teammate review, the assessed tag and the
 submission links remain open.
+
+### PR #53 status
+
+Elif and Jumanah approved the evidence behavior (DEC-01–03).
+[PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53) implements the
+US-08–10 and US-13 backend and is open with a teammate review required. It is
+not in `develop`, and the browser evidence flow is not integrated yet. Update
+the README status when the backend and the browser flow are merged.
