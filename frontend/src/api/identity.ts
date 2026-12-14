@@ -33,7 +33,9 @@ export function validateSignUp(input: SignUpInput): Record<string, string> {
     fields["password"] = "En az 8 karakter kullanın.";
   if (input.role !== "EMPLOYER" && input.role !== "TASK_TAKER")
     fields["role"] = "İşveren veya Görev Alan rolünü seçin.";
-  if (city && (city.length < 2 || city.length > 100))
+  if (input.role === "TASK_TAKER" && !city)
+    fields["operatingCity"] = "Görev Alan hesabı için çalışma şehrinizi girin.";
+  else if (city && (city.length < 2 || city.length > 100))
     fields["operatingCity"] = "Çalışma şehri 2–100 karakter olmalı.";
   return fields;
 }

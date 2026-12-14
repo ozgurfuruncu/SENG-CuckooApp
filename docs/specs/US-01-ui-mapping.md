@@ -2,6 +2,10 @@
 
 **Draft analysis for review · Özgür Furuncuoğlu · WBS 1.2 input · 9 December 2026**
 
+The live signup decision for D9 is recorded in the
+[current technical confirmations](sprint-3-technical-confirmations.md#us-01-identity-and-ui-decisions).
+The mapping below records the original prototype and its review questions.
+
 This maps the Sprint 2 Turkish mock screens to the three US-01 operations and
 lists the UI decisions to settle before the React wiring. It changes no code
 and does not approve the contract.

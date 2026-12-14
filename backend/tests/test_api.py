@@ -108,6 +108,32 @@ def test_generated_contract_matches_implemented_slice(bootstrap_engine):
                     }}
 
 
+def test_both_openapi_schemas_require_city_only_for_task_taker_registration(bootstrap_engine):
+    with TestClient(create_app(bootstrap_engine)) as client:
+        generated = client.get("/api/v1/openapi.json").json()
+    credentials = {"email": "account@example.com", "password": "valid-password"}
+    for document in (CONTRACT, generated):
+        validator = Draft202012Validator({
+            "$ref": "#/components/schemas/RegisterRequest",
+            "components": document["components"],
+        })
+        for role, city_fields, allowed in (
+            ("EMPLOYER", {}, True),
+            ("EMPLOYER", {"operatingCity": None}, True),
+            ("EMPLOYER", {"operatingCity": " Ankara "}, True),
+            ("EMPLOYER", {"operatingCity": " \t "}, False),
+            ("TASK_TAKER", {}, False),
+            ("TASK_TAKER", {"operatingCity": None}, False),
+            ("TASK_TAKER", {"operatingCity": ""}, False),
+            ("TASK_TAKER", {"operatingCity": " \t "}, False),
+            ("TASK_TAKER", {"operatingCity": " A "}, False),
+            ("TASK_TAKER", {"operatingCity": "A" * 101}, False),
+            ("TASK_TAKER", {"operatingCity": " " + "A" * 100 + " "}, True),
+        ):
+            payload = {**credentials, "role": role, **city_fields}
+            assert validator.is_valid(payload) is allowed, payload
+
+
 def test_sprint_migration_retains_identity_data_and_is_reversible(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
     monkeypatch.setenv("DATABASE_URL", url)

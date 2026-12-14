@@ -81,7 +81,7 @@ const signUpInput = {
   email: "  new@cuckoo.test ",
   password: "long-enough",
   role: "TASK_TAKER" as const,
-  operatingCity: "",
+  operatingCity: "Ankara",
 };
 
 // ---------- client ----------
@@ -96,7 +96,7 @@ test("client posts JSON to the contract paths and sends the bearer token to /me"
     email: "a@b.co",
     password: "12345678",
     role: "TASK_TAKER",
-    operatingCity: null,
+    operatingCity: "Ankara",
   });
   const login = await client.createSession({ email: "a@b.co", password: "x" });
   const me = await client.getMyProfile("jwt-abc");
@@ -275,21 +275,36 @@ test("sign-in validates fields locally without calling the API", async () => {
 
 // ---------- sign-up ----------
 
-test("sign-up registers without calling sign-in and sends a null city when empty", async () => {
-  const { calls, client } = fakeServer({ status: 201, body: taker });
-  const result = await signUp(client, signUpInput);
+test("employer sign-up registers without calling sign-in and sends a null city when empty", async () => {
+  const { calls, client } = fakeServer({ status: 201, body: employer });
+  const result = await signUp(client, { ...signUpInput, role: "EMPLOYER", operatingCity: "  " });
   assert.ok(result.ok);
-  assert.equal(result.data.role, "TASK_TAKER");
+  assert.equal(result.data.role, "EMPLOYER");
   assert.deepEqual(calls[0]?.body, {
     email: "new@cuckoo.test",
     password: "long-enough",
-    role: "TASK_TAKER",
+    role: "EMPLOYER",
     operatingCity: null,
   });
   assert.deepEqual(
     calls.map((c) => c.url.replace(BASE, "")),
     ["/auth/register"],
   );
+});
+
+test("task taker sign-up requires a nonblank city before calling the API", async () => {
+  const { calls, client } = fakeServer();
+  for (const operatingCity of ["", " \t\n "]) {
+    assert.deepEqual(await signUp(client, { ...signUpInput, operatingCity }), {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: MESSAGES.fixFields,
+        fields: { operatingCity: "Görev Alan hesabı için çalışma şehrinizi girin." },
+      },
+    });
+  }
+  assert.deepEqual(calls, []);
 });
 
 test("duplicate email marks the email field and does not sign in", async () => {
@@ -339,6 +354,18 @@ test("sign-up accepts a bounded free-text city and trims surrounding whitespace"
     role: "TASK_TAKER",
     operatingCity: "Ürgüp",
   });
+});
+
+test("sign-up validates a supplied city's trimmed length for both roles", async () => {
+  const { calls, client } = fakeServer();
+  for (const role of ["TASK_TAKER", "EMPLOYER"] as const) {
+    for (const operatingCity of [" A ", "A".repeat(101)]) {
+      const result = await signUp(client, { ...signUpInput, role, operatingCity });
+      assert.ok(!result.ok);
+      assert.deepEqual(result.error.fields, { operatingCity: "Çalışma şehri 2–100 karakter olmalı." });
+    }
+  }
+  assert.deepEqual(calls, []);
 });
 
 // ---------- session ----------

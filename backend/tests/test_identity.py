@@ -139,6 +139,54 @@ def test_registration_requires_each_mandatory_field(client, database, field):
         assert connection.execute(text("SELECT count(*) FROM accounts")).scalar_one() == 0
 
 
+@pytest.mark.parametrize("city_fields", [
+    {},
+    {"operatingCity": None},
+    {"operatingCity": ""},
+    {"operatingCity": " \t\n "},
+    {"operatingCity": " A "},
+    {"operatingCity": "A" * 101},
+])
+def test_task_taker_city_is_required_and_rejected_signup_does_not_reserve_email(client, database, city_fields):
+    account = signup("taker@example.com", "TASK_TAKER")
+    assert_problem(client.post(REGISTER, json={**account, **city_fields}), 400, "INVALID_INPUT")
+    with database.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM accounts")).scalar_one() == 0
+
+    city = "A" * 100
+    corrected = client.post(REGISTER, json={**account, "operatingCity": f"  {city}  "})
+    assert corrected.status_code == 201, corrected.text
+    assert corrected.json()["operatingCity"] == city
+    with database.connect() as connection:
+        assert connection.execute(text("SELECT operating_city FROM accounts")).scalar_one() == city
+
+
+def test_employer_can_register_with_an_explicit_null_city(client):
+    created = client.post(REGISTER, json=signup(operatingCity=None))
+    assert created.status_code == 201, created.text
+    assert created.json()["operatingCity"] is None
+
+
+def test_legacy_cityless_task_taker_can_sign_in_and_update_profile(client, database):
+    credentials = {"email": "legacy@example.com", "password": PASSWORD}
+    with database.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO accounts (id, email, password_hash, role) "
+            "VALUES ('legacy-taker', :email, :password_hash, 'TASK_TAKER')"
+        ), {"email": credentials["email"], "password_hash": security.password_hash.hash(PASSWORD)})
+
+    login = client.post(LOGIN, json=credentials)
+    assert login.status_code == 200, login.text
+    auth = {"Authorization": "Bearer " + login.json()["accessToken"]}
+    original = client.get(PROFILE, headers=auth)
+    assert original.status_code == 200, original.text
+    assert original.json()["operatingCity"] is None
+
+    edited = client.patch(PROFILE, headers=auth, json={"operatingCity": " Ankara "})
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["operatingCity"] == "Ankara"
+
+
 def test_duplicate_registration_keeps_original_account(client, database):
     created = client.post(REGISTER, json=signup("Employer@Example.com"))
     assert created.status_code == 201, created.text

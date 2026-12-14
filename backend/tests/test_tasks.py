@@ -24,8 +24,8 @@ VALID_TASK = {
 }
 
 
-def login_as(client, email, role):
-    account = signup(email, role)
+def login_as(client, email, role, **fields):
+    account = signup(email, role, **fields)
     registered = client.post("/api/v1/auth/register", json=account)
     assert registered.status_code == 201, registered.text
     login = client.post("/api/v1/auth/login", json={key: account[key] for key in ("email", "password")})
@@ -36,7 +36,7 @@ def login_as(client, email, role):
 def test_task_uses_server_owned_fields_and_filters_visibility(client):
     owner, employer = login_as(client, "owner@example.com", "EMPLOYER")
     _, other_employer = login_as(client, "other@example.com", "EMPLOYER")
-    _, worker = login_as(client, "taker@example.com", "TASK_TAKER")
+    _, worker = login_as(client, "taker@example.com", "TASK_TAKER", operatingCity="Ankara")
     response = client.post(TASKS, headers=employer, json={
         **VALID_TASK, "city": " Ankara ", "employerId": "wrong", "status": "COMPLETED",
         "assignedWorkerId": "wrong", "paymentSimulationStatus": "RELEASED_SIMULATED",
@@ -83,7 +83,7 @@ def test_task_taker_create_denial_writes_no_task_or_application(monkeypatch):
     email = f"us03-taker-{uuid4().hex}@example.com"
     try:
         with TestClient(create_app(engine)) as http:
-            _, auth = login_as(http, email, "TASK_TAKER")
+            _, auth = login_as(http, email, "TASK_TAKER", operatingCity="Ankara")
             count_tasks = select(func.count()).select_from(tasks)
             count_applications = select(func.count()).select_from(task_applications)
             with engine.connect() as connection:

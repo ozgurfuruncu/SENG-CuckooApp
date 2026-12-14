@@ -57,7 +57,10 @@ def assert_problem(response, status, code=None):
 def test_application_identity_and_city_are_resolved_on_the_server(client, database):
     _, employer = register(client, "employer", "EMPLOYER")
     worker_id, worker = register(client, "worker", "TASK_TAKER", "Izmir")
-    _, no_city = register(client, "cityless", "TASK_TAKER")
+    _, no_city = register(client, "cityless", "TASK_TAKER", "Ankara")
+    cleared = client.patch(f"{API}/me", headers=no_city, json={"operatingCity": None})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["operatingCity"] is None
     task_id = post_task(client, employer)
     path = f"{API}/tasks/{task_id}/applications"
 

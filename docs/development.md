@@ -132,6 +132,7 @@ npx playwright test --config playwright.acceptance.config.ts
 ```
 
 The test creates disposable employer, assigned task taker and unrelated
-accounts and uploads a synthetic image. It checks denied evidence reads, the
-reviewer's image display, revision readback and persisted completion. The
-Compose CI job publishes its JUnit output as `sprint3-browser-report`.
+accounts and uploads a synthetic image. It checks the signup city requirement,
+editing that city on the same account, denied evidence reads, the reviewer's
+image display, revision readback and persisted completion. The Compose CI job
+publishes its JUnit output as `sprint3-browser-report`.
