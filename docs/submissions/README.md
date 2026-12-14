@@ -199,3 +199,44 @@ browser evidence integration.
 The browser acceptance uses synthetic uploads and a separate account to verify
 private reads. Jumanah's [exact-head review](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/57#pullrequestreview-6326063886)
 verified the browser report and identified D9 as the remaining acceptance gap.
+
+## Sprint 3 final submission and release verification
+
+**Date:** 14 December 2026
+
+**Status:** Repository release and DevOps verification completed.
+
+### Final assessed version
+
+- Branch: `main`
+- Commit SHA: `2b2177c6be2c1323937d5be0e17a15b0768ac5b4`
+- Annotated tag: [sprint-3](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3)
+- Final promotion: [PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58)
+- QA acceptance documentation: [PR #64](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64)
+- DevOps verification report: [PR #56](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/56)
+
+### Final CI and test evidence
+
+All five required CI checks passed on the assessed main commit.
+
+- [Final GitHub Actions run](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163)
+- [Backend test and coverage reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163/artifacts/16751017541)
+- [Live browser acceptance report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163/artifacts/16750213268)
+
+### Demo environment
+
+The application can be run locally using Docker Compose and the documented live-mode configuration.
+
+- Frontend: http://localhost:5173
+- Backend health: http://localhost:8000/api/v1/health
+- [Development and demo instructions](../development.md)
+
+A publicly hosted deployment URL has not been verified.
+
+### Release verification
+
+The final promotion was merged into main. The annotated sprint-3 tag was created, pushed, and remotely verified against the assessed commit by Emir Dizman.
+
+This documentation update records the completed release without modifying the assessed tag.
+
+Official instructor submission and acceptance remain separate from repository release verification.
