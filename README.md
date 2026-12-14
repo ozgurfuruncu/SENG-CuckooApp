@@ -23,7 +23,8 @@ After Sprint 3, [ADR-003](docs/decisions/ADR-003-payment-milestones.md) replaces
 single hold with milestone payments (`POST /tasks/{taskId}/payment`) and adds
 employer payment stats (`GET /me/payment-stats`).
 [MVP definition](docs/specs/sprint-3-mvp.md) ·
-[Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-submission-and-evidence-tracking)
+[Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-final-submission-and-release-verification) ·
+[Sprint 4 handoff](docs/sprint-4-handoff.md)
 
 ## Run
 

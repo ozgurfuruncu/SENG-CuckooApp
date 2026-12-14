@@ -1,5 +1,9 @@
 # Cuckoo handoff for Sprint 3
 
+For current development and carryover, use the
+[Sprint 4 handoff](sprint-4-handoff.md). This page preserves the Sprint 3
+starting point.
+
 Sprint 2 has been submitted. This handoff records the baseline on 28 November
 2026. Start with the [Sprint 3 kickoff plan](sprint-3-plan.md) for scope,
 assignments and timeline. Use the assigned GitHub issue for each slice.

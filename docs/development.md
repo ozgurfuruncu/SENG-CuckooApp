@@ -108,7 +108,11 @@ backend mirrors the backend job result without running the suite twice.
 The contract is `api/openapi.yaml`. The first identity revision creates the
 accounts table. Revision `0003_profiles_tasks` preserves those accounts and adds
 profile fields, tasks, applications and simulated hold state. Revision
-`0004_private_evidence` adds private evidence and linked photo storage.
+`0004_private_evidence` adds private evidence and linked photo storage in the
+assessed Sprint 3 tag. On `develop`, revision `0005_payment_milestones` adds
+the simulated payment ledger and maps the previous payment states. Use
+different Compose projects for the tag and the current development branch to
+give each schema its own database volume.
 [Contract reconciliation](contract-reconciliation.md)
 
 ### Run the live Sprint 3 checkpoint in Compose
@@ -117,9 +121,11 @@ Set `VITE_IDENTITY_API=live` in the repository-root `.env` or shell, then run
 `docker compose up --build --wait`. The browser uses `/api/v1` through the
 frontend container's internal proxy. Use separate employer and task-taker
 browser contexts to exercise signup, tasks, assignment, simulated hold,
-private evidence, revision, resubmission and approval.
-For evidence upload and review, use the
-[approved backend contract and client handoff](specs/sprint-3-technical-confirmations.md#approved-evidence-behavior-and-frontend-handoff).
+private evidence, revision, resubmission and approval at the assessed tag.
+On `develop`, record simulated funding after assignment and verify the
+second-half release on approval. Follow the contract at that checkout.
+[Sprint 3 evidence handoff](specs/sprint-3-technical-confirmations.md#approved-evidence-behavior-and-frontend-handoff) ·
+[Current payment specification](specs/payment-milestones.md)
 
 To verify the complete journey, start an isolated live-mode Compose project
 and set `CUCKOO_WEB_URL` to its web URL, for example `http://127.0.0.1:5173`.
