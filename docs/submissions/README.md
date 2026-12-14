@@ -214,6 +214,7 @@ verified the browser report and identified D9 as the remaining acceptance gap.
 - Final promotion: [PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58)
 - QA acceptance documentation: [PR #64](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64)
 - DevOps verification report: [PR #56](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/56)
+- [Sprint 3 submission report](sprint-3.md) with team contributions, scope, and demo steps
 
 ### Final CI and test evidence
 

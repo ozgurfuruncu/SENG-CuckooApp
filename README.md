@@ -2,102 +2,54 @@
 
 SENG 321 · Team 5 · MIT
 
-Cuckoo's first-release design is a bounded, permitted vehicle-photo-check journey:
-workers apply, the employer selects one, reviews photos/notes and records a
-**simulated** payment release. City, occupation and skills are self-declared.
-Real payments, custody/driving, professional verification and legal representation
-are outside the MVP. Ratings, full messaging and recommendations are deferred.
+Cuckoo is a marketplace for permitted vehicle photo-check tasks. Employers post
+tasks, select applicants, and review private photo evidence. Task takers apply
+and submit evidence through a Turkish web app. The workflow uses simulated payments.
 
-Sprint 1 delivered the proposal, system boundary, roles/RACI, approved
-architecture, draft API contract, backlog and a tested application foundation.
-Sprint 2 added a Turkish web demo with fictional data in the browser.
+## Project status
 
-The Sprint 3 live mode connects both roles to FastAPI and PostgreSQL. The
-employer posts a task, selects an applicant and records a simulated hold. The
-assigned task taker submits private evidence and can resubmit after revision.
-Employer approval records completion and simulated release.
-[MVP definition](docs/specs/sprint-3-mvp.md) ·
-[Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-submission-and-evidence-tracking)
+`main` contains the Sprint 3 MVP. Check out the `sprint-3` tag to reproduce the
+assessed version. `develop` is the Sprint 4 development baseline.
 
-## Run
+| Sprint | What it delivered | Where to look |
+| --- | --- | --- |
+| 1 | Project scope, team roles, architecture, initial API contract, and a tested health endpoint. | [Submission and evidence](docs/submissions/README.md) |
+| 2 | Requirements, design, and a Turkish browser prototype for both roles using fictional data. | [Sprint 2 submission](docs/submissions/sprint-2.md) |
+| 3 | Live signup and profiles, task discovery and applications, assignment, private evidence and revisions, and simulated hold and release. Task takers choose a city at signup and can edit it in Profile. GitHub Actions verified the live browser workflow and the 50% backend unit-test coverage gate. | [Assessed version](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) · [Submission report](docs/submissions/sprint-3.md) |
+| 4 | Work in progress on `develop`. Simulated milestone payments and employer payment statistics are integrated. UI follow-ups, cancellation, and participant task history are planned. | [Post-tag payment PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/63) · [Sprint 4 milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
 
-With Docker Desktop's Linux engine running, from the repository root:
+## Run locally
+
+Start Docker Desktop with the Linux engine. From the repository root:
 
 ```sh
 docker compose up --build --wait
 ```
 
-This default starts the API and PostgreSQL, but builds the web app in **mock
-mode** (`VITE_IDENTITY_API` defaults to `mock`). The browser then uses fictional
-in-memory data and the demo account picker, and does not call the API.
+This starts the API and PostgreSQL and builds the frontend in mock mode. The
+web app uses fictional browser data and includes a demo account picker.
 
-To run the web app against the live API (live mode):
+For the live API, set `VITE_IDENTITY_API=live` in the repository-root `.env` and
+rerun the command with `--build`. See [.env.example](.env.example) for configuration
+and the [development guide](docs/development.md) for demo and test commands.
+Use separate browser sessions for the employer and task taker.
 
-```sh
-VITE_IDENTITY_API=live docker compose up --build --wait
-```
-
-In PowerShell: `$env:VITE_IDENTITY_API="live"; docker compose up --build --wait`.
-You can also set `VITE_IDENTITY_API=live` in the repository-root `.env`. Keep
-`--build` when switching modes, because the value is fixed when the frontend
-image is built. In live mode the demo account picker is hidden. Use two separate
-browser contexts for the employer and task-taker roles.
-[Live Compose setup](docs/development.md#run-the-live-sprint-3-checkpoint-in-compose)
-
-- Web: http://localhost:5173
-- Health: http://localhost:8000/api/v1/health
+- Web app: http://localhost:5173
+- API health: http://localhost:8000/api/v1/health
 - API docs: http://localhost:8000/api/v1/docs
 
-Stop with `docker compose down`. PostgreSQL data remains in its named volume.
-The project/volume identifiers are retained from the working foundation so existing
-local data is not deleted by this cleanup. Optional overrides are in `.env.example`.
+Stop the stack with `docker compose down`. PostgreSQL data stays in its named volume.
 
-## Repository
+## Repository guide
 
 | Path | Purpose |
 | --- | --- |
-| `api/openapi.yaml` | The single current OpenAPI 3.1 contract |
-| `backend/app/main.py` | The single API entry point |
-| `backend/app/{identity,tasks,applications,evidence,simulated_payment}` | Agreed monolith boundaries for later stories |
-| `backend/migrations`, `backend/tests` | Alembic foundation and active API tests |
-| `frontend/src/main.tsx` | The single React/TypeScript entry point |
-| `docker-compose.yml`, backend/frontend `Dockerfile` | The single supported deployment |
-| `.github/workflows/ci.yml` | Backend/PostgreSQL, contract, frontend and Compose checks |
-| `docs/submissions` | Current submission and evidence index |
-| `docs/archive` | Clearly dated historical records; not current setup |
+| [frontend/](frontend) | React, TypeScript, and Vite app |
+| [backend/](backend) | FastAPI, SQLAlchemy, Alembic migrations, and pytest |
+| [api/openapi.yaml](api/openapi.yaml) | Versioned API contract |
+| [docker-compose.yml](docker-compose.yml) | Local app and PostgreSQL stack |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Contract, backend, frontend, and Compose checks |
+| [docs/](docs/README.md) | Setup, architecture decisions, backlog, and submission evidence |
 
-Stack: React/TypeScript/Vite, FastAPI/Pydantic, PostgreSQL/SQLAlchemy/Alembic,
-Docker Compose, GitHub Actions and pytest. See [development/testing](docs/development.md).
-
-Sprint 1 submission: [Markdown document](docs/submissions/Cuckoo_Sprint1_Submission.md),
-[evidence index](docs/submissions/README.md),
-[roles/RACI](docs/team-raci.md), [system context](docs/diagrams/system-context.png),
-[accepted ADR-001](docs/decisions/ADR-001-architecture.md),
-[backlog](docs/product-backlog.md), [issues](docs/issue-index.md),
-[Sprint 1 checklist](docs/sprint-1-checklist.md).
-
-Sprint 1 repository closeout is complete. The
-[published sprint-1 baseline](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-1)
-is the reviewed and tested commit `39dccc7`; the
-[closeout record](docs/submissions/manual-closeout.md) links the actual approval,
-CI, tag verification and issue closure. Post-publication documentation updates
-preserve that tag. GitHub Releases, separate release branches and Project boards
-are not additional gates under the [supplied criteria](docs/sprint-1-requirements.md).
-Later sprint work
-uses the [canonical SDD workflow](docs/templates/SDD_WORKFLOW.md), shared Ready/Done
-gates and [US-03 documentation example](docs/specs/US-03-create-task.md).
-
-See [submission evidence](docs/submissions/README.md) for the validation results
-and publication records. Historical planning and preparation files are kept in
-`docs/archive`; the supported setup is documented here and in the development guide.
-
-## Sprint 2 design prototype
-
-The demo at `http://localhost:5173` uses the Lovable UI. In the default mock
-mode, switch demo accounts to try the employer and task-taker journeys in one
-session. The [Sprint 2 submission](docs/submissions/Cuckoo-Sprint-2-Submission.md)
-links the SRS, refined backlog, quality specification, flows, architecture,
-and review record. See the [frontend
-integration record](docs/sprint-2-lovable-integration.md) for native setup and
-checks. The [19 November evidence index](docs/archive/sprint-2/design-snapshot.md)
-links the earlier prototype snapshot.
+See the [branch and review process](docs/branch-process.md) and
+[development workflow](docs/templates/SDD_WORKFLOW.md) before contributing.

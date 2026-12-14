@@ -5,20 +5,23 @@
 | **Project** | Cuckoo: a marketplace for bounded, permitted vehicle photo-check tasks |
 | **Course** | SENG 321, Team 5 |
 | **Sprint** | Sprint 3: first working MVP |
-| **Dates** | TODO: confirm official sprint dates. The repository shows the handoff on 28 Nov 2026, the kickoff plan on 8–9 Dec 2026, and the submission deadline on 14 Dec 2026. |
-| **Team** | Elif Nur Akbaş (Product Owner), Aslı Arıkoğlu (Scrum Master), Emmanuel Alabi (Technical Lead / backend), Özgür Furuncuoğlu (frontend), Jumanah Almodaen (QA), Emir Dizman (DevOps). TODO: student IDs |
+| **Dates** | Handoff recorded on 28 November 2026. Release verified on 14 December 2026. Official sprint dates are pending confirmation. |
+| **Team** | Elif Nur Akbaş (Product Owner), Aslı Arıkoğlu (Scrum Master), Emmanuel Alabi (Technical Lead / backend), Özgür Furuncuoğlu (frontend), Jumanah Almodaen (QA), Emir Dizman (DevOps). [Team responsibilities](../team-raci.md) |
 | **Repository** | https://github.com/ozgurfuruncu/SENG-CuckooApp, branch `main` |
 | **Assessed commit** | `2b2177c6be2c1323937d5be0e17a15b0768ac5b4`, annotated tag [`sprint-3`](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3), promoted by [PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58) |
 
-Later commits on `main` (for example `39d2f7a`, PR #65) only update the submission documentation. Work merged into `develop` after the tag, such as PR #63, is not part of Sprint 3.
+The assessed application and API source are available at the tag. The
+[release verification record](README.md#sprint-3-final-submission-and-release-verification)
+links the final checks, reports, and publication evidence. [PR #65](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/65)
+added that record after tagging.
 
 ## 1. Sprint Goal
 
-Deliver the first working Cuckoo MVP. Two separate accounts, an employer and a task taker, complete one vehicle photo-check task end to end through a Turkish React UI backed by FastAPI and PostgreSQL. GitHub Actions CI runs on every change, and backend unit tests reach at least 50% coverage. Source: [`docs/sprint-3-plan.md`](docs/sprint-3-plan.md).
+Deliver the first working Cuckoo MVP. Two separate accounts, an employer and a task taker, complete one vehicle photo-check task end to end through a Turkish React UI backed by FastAPI and PostgreSQL. GitHub Actions verifies changes to the integration branches and enforces at least 50% backend unit-test coverage. [Sprint 3 plan](../sprint-3-plan.md)
 
 ## 2. Scope / User Stories Covered
 
-The agreed scope is US-01–10 and US-13 ([MVP definition](docs/specs/sprint-3-mvp.md)). Owners below are the implementation owners from the WBS and PR authorship. Elif Nur Akbaş holds the backlog and acceptance-criteria ownership of every story.
+The agreed scope is US-01–10 and US-13 ([MVP definition](../specs/sprint-3-mvp.md)). Owners below are the implementation owners from the WBS and PR authorship. Elif Nur Akbaş holds the backlog and acceptance-criteria ownership of every story.
 
 | ID | User story / feature | Owner | Status | Related commits / PRs |
 | --- | --- | --- | --- | --- |
@@ -41,7 +44,7 @@ Supporting work packages: CI and test reporting (#50), the QA suite and acceptan
 ## 3. Implemented Features
 
 - **Identity and profiles (US-01/02).** Users register, sign in with a JWT and read or edit their own profile. Occupation, skills and city are marked self-declared. Files: `backend/app/identity/`, `frontend/src/api/{identity,session,client}.ts`, `auth-screen.tsx`, `live-session.tsx`, `form-screens.tsx`.
-- **Tasks and discovery (US-03/04).** An employer posts a task, which requires confirming permission to photograph the vehicle. Task takers filter open tasks by city and status. Files: `backend/app/tasks/`, `list-screens.tsx`, `form-screens.tsx`.
+- **Tasks and discovery (US-03/04).** An employer posts a task, which requires confirming permission to photograph the vehicle. The task list API supports city, category, and status filters. Files: `backend/app/tasks/`, `list-screens.tsx`, `form-screens.tsx`.
 - **Applications and assignment (US-05/06).** A task taker can apply to a task only once, and assignment selects exactly one applicant atomically. Files: `backend/app/applications/`, `task-screens.tsx`.
 - **Simulated payment (US-07/10).** The owner records a hold before evidence is submitted. Approval records the simulated release in the same transaction as completion. No real money is moved. Files: `backend/app/simulated_payment/`, `backend/app/evidence/review.py`.
 - **Private evidence and review (US-08/09/10/13).** The assigned task taker uploads 1–5 JPEG or PNG photos with notes. The owner requests a revision with a reason or approves. Photos are readable only by participants, and evidence becomes invisible and is purged 30 days after completion. Files: `backend/app/evidence/{routes,media,review,retention,model}.py`, `frontend/src/components/cuckoo/live-evidence-screens.tsx`.
@@ -49,7 +52,7 @@ Supporting work packages: CI and test reporting (#50), the QA suite and acceptan
 
 ## 4. Technical Changes
 
-**API endpoints added** (base `/api/v1`, contract [`api/openapi.yaml`](api/openapi.yaml) 0.2.1-draft; `GET /health` existed before Sprint 3):
+**API endpoints added** (base `/api/v1`, assessed [OpenAPI contract](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/sprint-3/api/openapi.yaml) 0.2.1-draft):
 
 | Area | Operations |
 | --- | --- |
@@ -91,9 +94,9 @@ Errors use `application/problem+json` with stable codes. The frontend maps these
 - Playwright browser tests in mock and live modes.
 - One end-to-end Compose browser scenario with employer, task-taker and unrelated-user sessions.
 
-QA maps every acceptance criterion to its tests in [`docs/specs/sprint-3-qa-test-plan.md`](docs/specs/sprint-3-qa-test-plan.md).
+QA maps every acceptance criterion to its tests in the [Sprint 3 QA test plan](../specs/sprint-3-qa-test-plan.md).
 
-**How to run:** see [`docs/development.md`](docs/development.md).
+For setup and verification commands, see the [development guide at the assessed tag](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/sprint-3/docs/development.md).
 
 ```sh
 cd backend
@@ -103,10 +106,13 @@ cd ../frontend && npm ci && npm test && npm run build
 npx playwright test --config playwright.acceptance.config.ts   # with CUCKOO_WEB_URL set to a live-mode Compose frontend
 ```
 
-**Official results** (CI on the assessed commit, [run 49286040163](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163)): all five required checks passed. QA recorded the following on the candidate `b69100f`:
-- 125 backend tests passed, with 0 failures and 0 skips; combined backend line coverage was 97.05%.
+**Assessed CI results.** All five checks passed on `2b2177c`. [GitHub Actions run](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163)
+
+- 125 backend tests passed with zero failures and zero skips. Combined backend line coverage was 97.05%.
 - 37 unit tests passed, with **58.23%** unit-only backend line coverage, above the 50% gate.
-- The live browser acceptance scenario passed.
+- The live browser acceptance scenario passed. [Browser report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163/artifacts/16750213268)
+
+[Backend test and coverage reports](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163/artifacts/16751017541)
 
 **Local rerun on `2b2177c`** (14 Dec 2026, Windows, Python 3.14, Node 22):
 
@@ -121,7 +127,7 @@ npx playwright test --config playwright.acceptance.config.ts   # with CUCKOO_WEB
 
 The local unit-coverage figure differs slightly from CI (Python 3.14 locally, 3.12 in CI). The Playwright suites were not rerun locally; see the CI reports.
 
-Coverage is measured for the backend only. TODO: confirm how the course counts frontend code toward the coverage requirement. The Product Owner also flagged this as unconfirmed.
+The CI coverage gate measures backend line coverage. Course treatment of frontend coverage is pending confirmation.
 
 ## 6. How to Run / Demo
 
@@ -158,7 +164,7 @@ Based on git authorship (`sprint-2..sprint-3`, non-merge commits from 28 Nov 202
 | Aslı Arıkoğlu (`asliarikoglu`) | 1 | Wrote the submission evidence tracking (`5e85a1b`). Recorded the kickoff approval on #46. |
 | Elif Nur Akbaş (`elfn0909`) | 0 | Product Owner. Confirmed the scope (#46) and recorded the D9 and other product decisions (#47, #60). Wrote the PO reviews, the [WBS 1.2 closure](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#issuecomment-7701070505) and the [WBS 4.1 final acceptance (ACCEPTED)](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#issuecomment-7701114135). |
 
-The WBS 1.2 closure is recorded by the Product Owner and states that it is not a new collective sign-off. TODO: add the team's own contribution statements if the course requires them.
+The Product Owner recorded the WBS 1.2 closure and WBS 4.1 acceptance. Shared team confirmation and official course submission are tracked separately.
 
 ## 8. Known Issues / Incomplete Items
 
@@ -169,4 +175,6 @@ The WBS 1.2 closure is recorded by the Product Owner and states that it is not a
 
 ## 9. Sprint 4 Plan
 
-No Sprint 4 plan was found in the repository's planning documents. TODO: add the plan if one exists outside the repository. Post-tag work on `develop` already includes [ADR-003](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/63), the milestone payment flow (issue #61); it is not part of this submission.
+Sprint 4 tracks the UI follow-ups and acceptance of the simulated milestone-payment
+workflow already integrated into `develop`. The carryover also includes cancellation
+and participant task history. [Sprint 4 milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) · [Payment implementation](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/63)
