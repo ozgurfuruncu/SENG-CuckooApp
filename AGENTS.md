@@ -2,6 +2,8 @@
 
 For work after Sprint 2, start with the [Sprint 3 handoff](docs/sprint-3-handoff.md)
 for the delivered baseline, current repository entry points and story readiness.
+Use the [Sprint 4 handoff](docs/sprint-4-handoff.md) for the assessed Sprint 3
+tag, the active develop contract and the carryover work.
 
 1. Treat `api/openapi.yaml` and the linked GitHub issue acceptance criteria as the implementation contract.
 2. Do not expand MVP scope without an explicit architecture decision/issue.
@@ -25,10 +27,10 @@ review, and never tag an unreviewed candidate as the assessed sprint.
 
 Stack A was approved by the user on 2026-11-02; see accepted ADR-001 and issue #18.
 Use React/TypeScript/Vite, FastAPI/Pydantic, PostgreSQL/SQLAlchemy/Alembic and pytest.
-The Sprint 1 application is `app.main:app`, deployed by `docker-compose.yml`.
-Only the canonical health slice is implemented; business endpoints require their
-own reviewed stories. Historical code is recoverable in Git; docs/archive is dated
-evidence and must not be treated as current setup instructions.
+The application entry point is `app.main:app`, deployed by `docker-compose.yml`.
+Sprint 1 implemented the canonical health slice. Business endpoints follow their
+reviewed stories and the current OpenAPI. Historical code is recoverable in Git.
+Use `docs/archive` for dated evidence and `docs/development.md` for setup.
 
 The canonical SDD process and Definition of Ready/Done are in
 `docs/templates/SDD_WORKFLOW.md`; reuse `docs/templates/01` through `10` and the

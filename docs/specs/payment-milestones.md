@@ -45,6 +45,8 @@ No real provider SDK, card data, KYC or payout accounts. Do not implement
 
 ## Delivery mapping
 
-Branch `feature/payment-milestones` → PR into `develop` after #58 merges.
+Reviewed [PR #63](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/63) merged
+into `develop` at `434d962` after #58 and the assessed `sprint-3` tag.
+[Develop CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49298246833)
 Changed operations: `fundTaskPayment` (replaces `simulatePaymentHold`),
 `getEmployerPaymentStats` (new); the `Task` schema field is renamed.

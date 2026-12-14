@@ -1,6 +1,9 @@
 # ADR-003 — Milestone payment flow behind a replaceable provider
 
-Status: Proposed (product owner direction in conversation, 2026-12-14; awaiting teammate review)
+**Status:** Implemented in `develop` after the Sprint 3 tag by reviewed
+[PR #63](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/63).
+Record the final Product Owner, technical and QA acceptance in
+[#61](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/61).
 Amends: [ADR-002](ADR-002-mvp-boundary.md) ("payment state is simulated")
 
 ## Context / quality drivers

@@ -13,6 +13,14 @@ tag, teammate review and protected integration. A GitHub Release page, dedicated
 release/hotfix branch, Project board, ownership transfer and additional admin
 grant are not required by that pack.
 
+## Published Sprint 3 baseline
+
+The assessed [sprint-3 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3)
+is annotated at `2b2177c`. The later milestone-payment implementation is
+on `develop`. Use the [publication record](../submissions/README.md#sprint-3-final-submission-and-release-verification)
+for the assessed tests and [Sprint 4 handoff](../sprint-4-handoff.md) for current
+development work.
+
 ## Later publication
 
 Follow the [canonical SDD workflow](../templates/SDD_WORKFLOW.md) and current team
@@ -24,7 +32,7 @@ already identifies a different revision. Never move or force-update an existing
 tag or use a permission bypass.
 
 Post-publication documentation changes use their own reviewed PR and record
-final run/merge evidence in its metadata. They do not change the assessed
-sprint-1 tag. Preserve contributor history and actual observations; do not create
+final run/merge evidence in its metadata. Preserve the existing assessed tags,
+contributor history and actual observations. Avoid creating
 another documentation commit solely to record that same commit's own SHA.
 Official instructor acceptance is not inferred from a repository publication.
