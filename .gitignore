@@ -13,6 +13,12 @@ dist-live/
 .env.*
 !.env.example
 coverage.xml
+/backend/htmlcov/
+/backend/unit-coverage.xml
+/backend/test-results.xml
+/backend/unit-test-results.xml
+/backend/acceptance-api.log
+/frontend/sprint3-browser-results.xml
 .archive/
 .tools/
 .sprint1/

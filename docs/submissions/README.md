@@ -75,7 +75,13 @@ new Sprint 1 gate. Its final-head checks and teammate review belong in the PR
 record, without a further commit solely to record that commit's own evidence.
 # Sprint 3 submission and evidence tracking
 
-**Status on 14 December 2026.** The D9 signup-city requirement has been resolved and merged through PR #59. The reviewed Sprint 3 candidate was promoted to main through PR #58. Final CI passed, and the annotated sprint-3 tag was published and remotely verified. Shared team acceptance and official instructor submission remain pending confirmation.
+**Release verified on 14 December 2026.** D9 is included in the assessed
+`sprint-3` tag on `main`. Final CI passed, and Emir verified the published
+tag. Elif recorded Product Owner acceptance. Shared team confirmation and
+official course submission remain pending in the repository record.
+[D9 PR #59](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/59) ·
+[Promotion PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58) ·
+[Product Owner acceptance](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#issuecomment-7701114135)
 
 ## Required evidence
 
@@ -93,14 +99,15 @@ record, without a further commit solely to record that commit's own evidence.
 | Test and coverage evidence | Before D9, [PR #57 CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883) passed all five checks. The [backend report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883/artifacts/16698322742) recorded 112 passes and 37 unit tests at 58.30% line coverage. The [live browser report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883/artifacts/16698203458) recorded the full evidence journey. [CI on the merged develop commit](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49233875186) also passed. |
 | Assessed commit and tag | [PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58) merged into main at `2b2177c6be2c1323937d5be0e17a15b0768ac5b4`. The annotated [sprint-3 tag](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) was published and remotely verified. [Final CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163) passed. |
 | Working application and demo | The Compose web app runs at `http://localhost:5173` with the [live-mode configuration](../development.md#run-the-live-sprint-3-checkpoint-in-compose). Use synthetic images for the assessment. |
-| Final submission review | Evidence integration was reviewed through [PR #57](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/57). D9 was resolved through [PR #59](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/59). Final promotion, QA evidence and submission documentation were merged through PRs #58, #64 and #65. Shared team acceptance remains pending confirmation. |
+| Final submission review | [Browser integration review](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/57) · [D9 review](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/59) · [Promotion review on `b69100f`](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#pullrequestreview-6330324230) · [Review of the QA documentation added before promotion](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64#pullrequestreview-6330460723) · [Release evidence PR #65](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/65) |
 
-The D9 candidate passed 125 backend tests against isolated PostgreSQL and the
-live API. Its 37 backend unit tests measured 58.23% line coverage. The live
-Compose browser test verified required city at task-taker signup, an update
-on the same profile after reload, and the full evidence and completion
-journey. The frontend unit and browser suites recorded 43 and 26 passes
-respectively. [Reproduction commands](../development.md#run-the-live-sprint-3-checkpoint-in-compose)
+The assessed tag passed 125 backend tests against PostgreSQL and the live API.
+Its 37 backend unit tests measured 58.23% line coverage. The live Compose
+browser test verified the required signup city, profile city updates, and the
+evidence and completion journey. The D9 candidate also recorded 43 frontend
+unit tests and 26 browser tests. [Assessed CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163) ·
+[QA evidence for the candidate](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64) ·
+[Reproduction commands](../development.md#run-the-live-sprint-3-checkpoint-in-compose)
 
 ## Submission closeout status
 
@@ -109,11 +116,9 @@ respectively. [Reproduction commands](../development.md#run-the-live-sprint-3-ch
 - [x] Reviewed candidate promoted to main through PR #58.
 - [x] Final CI and annotated sprint-3 tag verified.
 - [x] Final release evidence documented through PR #65.
-- [ ] Shared WBS 1.2 closure confirmed.
-- [ ] Shared WBS 4.1 final acceptance confirmed.
-- [ ] Official instructor submission confirmed.
-
-The historical checkpoints below describe earlier development states. Their pending D9, implementation, testing and release statements do not represent the current assessed version.
+- [x] Product Owner recorded [WBS 1.2 closure](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#issuecomment-7701070505) and [WBS 4.1 acceptance](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#issuecomment-7701114135).
+- [ ] Shared team confirmation recorded.
+- [ ] Official course submission confirmed.
 
 ## 13 December consolidation review
 
