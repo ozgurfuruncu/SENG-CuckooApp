@@ -3,7 +3,7 @@ import { API_BASE_URL, sessionStore } from "./live.ts";
 import type { SessionStore } from "./session.ts";
 
 const statuses = ["OPEN", "ASSIGNED", "EVIDENCE_SUBMITTED", "REVISION_REQUESTED", "COMPLETED", "CANCELLED"] as const;
-const paymentStates = ["NOT_HELD", "HELD_SIMULATED", "RELEASED_SIMULATED", "VOIDED_SIMULATED"] as const;
+const paymentStates = ["NOT_FUNDED", "FIRST_HALF_RELEASED", "FULLY_RELEASED", "REMAINDER_REFUNDED"] as const;
 
 export interface NewTask {
   title: string;
@@ -21,7 +21,7 @@ export interface TaskSummary extends NewTask {
   employerId: string;
   assignedWorkerId?: string | null;
   status: (typeof statuses)[number];
-  paymentSimulationStatus: (typeof paymentStates)[number];
+  paymentStatus: (typeof paymentStates)[number];
   createdAt: string;
 }
 
@@ -61,9 +61,25 @@ interface EvidenceReview {
   note?: string;
 }
 
-interface PaymentSimulation {
+export type PaymentStatus = (typeof paymentStates)[number];
+
+/** ADR-003 milestone payment. The MVP provider is SIMULATED: no real money is moved. */
+export interface TaskPayment {
   taskId: string;
-  status: (typeof paymentStates)[number];
+  status: PaymentStatus;
+  provider: "SIMULATED";
+  totalAmount: number;
+  releasedToTaker: number;
+  heldAmount: number;
+  refundedToEmployer: number;
+}
+
+export interface EmployerPaymentStats {
+  totalFunded: number;
+  releasedToTakers: number;
+  currentlyHeld: number;
+  refundedToEmployer: number;
+  tasksByPaymentStatus: Record<PaymentStatus, number>;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -85,7 +101,7 @@ function isTask(value: unknown): value is TaskSummary {
     && value.permissionConfirmed === true && typeof value.proposedCompensation === "number"
     && value.category === "VEHICLE_PHOTO_CHECK"
     && statuses.some((status) => status === value.status)
-    && paymentStates.some((status) => status === value.paymentSimulationStatus);
+    && paymentStates.some((status) => status === value.paymentStatus);
 }
 
 function isApplication(value: unknown): value is TaskApplication {
@@ -93,9 +109,23 @@ function isApplication(value: unknown): value is TaskApplication {
     && optionalString(value.note);
 }
 
-function isPayment(value: unknown): value is PaymentSimulation {
+function hasNumbers(value: Record<string, unknown>, keys: string[]) {
+  return keys.every((key) => typeof value[key] === "number");
+}
+
+function isPayment(value: unknown): value is TaskPayment {
   return isObject(value) && typeof value.taskId === "string"
-    && paymentStates.some((status) => status === value.status);
+    && paymentStates.some((status) => status === value.status)
+    && value.provider === "SIMULATED"
+    && hasNumbers(value, ["totalAmount", "releasedToTaker", "heldAmount", "refundedToEmployer"]);
+}
+
+function isPaymentStats(value: unknown): value is EmployerPaymentStats {
+  if (!isObject(value) || !hasNumbers(value, ["totalFunded", "releasedToTakers", "currentlyHeld", "refundedToEmployer"])) {
+    return false;
+  }
+  const counts = value.tasksByPaymentStatus;
+  return isObject(counts) && hasNumbers(counts, [...paymentStates]);
 }
 
 function isPhotoMediaType(value: unknown): value is EvidencePhoto["mediaType"] {
@@ -154,7 +184,8 @@ export function createWorkflow({ session, ...options }: ApiOptions & { session: 
     applications: (id: string) => authenticated(`${taskPath(id)}/applications`, (value): value is TaskApplication[] =>
       Array.isArray(value) && value.every(isApplication)),
     assign: (id: string, applicationId: string) => authenticated(`${taskPath(id)}/assignment`, isTask, postJson({ applicationId })),
-    hold: (id: string) => authenticated(`${taskPath(id)}/payment-simulation/hold`, isPayment, { method: "POST" }),
+    fund: (id: string) => authenticated(`${taskPath(id)}/payment`, isPayment, { method: "POST" }),
+    paymentStats: () => authenticated("/me/payment-stats", isPaymentStats),
     submitEvidence(id: string, { photos, notes, permissionConfirmed }: EvidenceUpload) {
       const body = new FormData();
       for (const photo of photos) body.append("photos", photo);

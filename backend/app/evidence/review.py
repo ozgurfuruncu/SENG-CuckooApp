@@ -8,7 +8,8 @@ from sqlalchemy import update
 from ..foundation.problems import Problem, problem_spec
 from ..identity.account import Profile, Role
 from ..identity.routes import current_profile, require_role
-from ..tasks.model import PaymentSimulationStatus, Task, TaskStatus, fetch_task, require_task_owner, task_from_row, tasks
+from ..payments.ledger import release_second_half
+from ..tasks.model import PaymentStatus, Task, TaskStatus, fetch_task, require_task_owner, task_from_row, tasks
 from .model import evidence_submissions
 
 
@@ -50,7 +51,7 @@ def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, act
     with request.app.state.database_engine.begin() as connection:
         task = fetch_task(connection, taskId, lock=True)
         require_task_owner(actor, task)
-        if task.status != TaskStatus.EVIDENCE_SUBMITTED or task.payment_simulation_status != PaymentSimulationStatus.HELD_SIMULATED:
+        if task.status != TaskStatus.EVIDENCE_SUBMITTED or task.payment_status != PaymentStatus.FIRST_HALF_RELEASED:
             raise review_conflict()
 
         reviewed_at = datetime.now(UTC)
@@ -70,9 +71,10 @@ def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, act
             raise review_conflict()
 
         if body.decision == "APPROVE":
+            release_second_half(connection, request.app.state.payment_provider, task)
             changes = {
                 "status": TaskStatus.COMPLETED,
-                "payment_simulation_status": PaymentSimulationStatus.RELEASED_SIMULATED,
+                "payment_status": PaymentStatus.FULLY_RELEASED,
                 "terminal_at": reviewed_at,
             }
         else:

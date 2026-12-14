@@ -9,7 +9,7 @@ from ..foundation.problems import Problem, problem_spec
 from ..identity.account import Profile, Role
 from ..identity.routes import bad_request, current_profile, require_role, unauthorized
 from .model import (
-    NewTask, PaymentSimulationStatus, Task, TaskCategory, TaskStatus,
+    NewTask, PaymentStatus, Task, TaskCategory, TaskStatus,
     fetch_task, task_from_row, tasks,
 )
 
@@ -40,7 +40,7 @@ def create_task(request: Request, body: NewTask, profile: Principal) -> Task:
             permission_confirmed=body.permissionConfirmed,
             requested_by=body.requestedBy.astimezone(UTC) if body.requestedBy else None,
             status=TaskStatus.OPEN,
-            payment_simulation_status=PaymentSimulationStatus.NOT_HELD,
+            payment_status=PaymentStatus.NOT_FUNDED,
             created_at=datetime.now(UTC),
         ).returning(tasks)).one()
         return task_from_row(row)

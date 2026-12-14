@@ -53,7 +53,7 @@ export function TaskCard({
         </div>
         <TaskMeta task={task} />
         <div className="flex flex-wrap items-center gap-2">
-          <PaymentBadge status={task.paymentSimulationStatus} />
+          <PaymentBadge status={task.paymentStatus} />
           {extra}
         </div>
       </div>
@@ -96,7 +96,7 @@ export function TaskSummary({ task }: { task: Task }) {
           <TaskMeta task={task} />
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={task.status} />
-            <PaymentBadge status={task.paymentSimulationStatus} />
+            <PaymentBadge status={task.paymentStatus} />
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function TaskSummary({ task }: { task: Task }) {
           <dt className="font-semibold">Tutar</dt>
           <dd className="text-muted-foreground">
             {formatMoney(task.proposedCompensation)}{" "}
-            <span className="text-xs">(örnek tutar · simüle ödeme)</span>
+            <span className="text-xs">(yarısı atamada, yarısı onayda ödenir · gerçek para transferi yapılmaz)</span>
           </dd>
         </div>
       </dl>

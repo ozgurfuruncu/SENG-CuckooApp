@@ -235,7 +235,7 @@ export function LiveSubmitEvidence({ taskId }: { taskId: string }) {
       <WorkflowResult {...query}>{({ task, evidence }) => {
         if (!evidence || task.assignedWorkerId !== actor?.id) return <UnavailablePrivate />;
         const revision = task.status === "REVISION_REQUESTED";
-        const canSubmit = (task.status === "ASSIGNED" || revision) && task.paymentSimulationStatus === "HELD_SIMULATED";
+        const canSubmit = (task.status === "ASSIGNED" || revision) && task.paymentStatus === "FIRST_HALF_RELEASED";
         const hasDraft = photos.length > 0 || notes.length > 0 || permissionConfirmed;
         return (
           <form noValidate className="space-y-4" aria-busy={pending || query.pending} onSubmit={(event) => {
@@ -359,7 +359,7 @@ export function LiveEvidenceReview({ taskId }: { taskId: string }) {
       <WorkflowResult {...query}>{({ task, evidence }) => {
         if (!evidence || task.employerId !== actor?.id) return <UnavailablePrivate />;
         const latest = evidence[0];
-        const canReview = !!latest && task.status === "EVIDENCE_SUBMITTED" && task.paymentSimulationStatus === "HELD_SIMULATED";
+        const canReview = !!latest && task.status === "EVIDENCE_SUBMITTED" && task.paymentStatus === "FIRST_HALF_RELEASED";
         function review(decision: "APPROVE" | "REQUEST_REVISION") {
           if (!latest || !canReview || pending || query.pending) return;
           const trimmed = note.trim();
@@ -393,7 +393,7 @@ export function LiveEvidenceReview({ taskId }: { taskId: string }) {
               <section className="space-y-4 border-y py-5 lg:sticky lg:top-6">
                 <h2 className="font-bold">İnceleme kararı</h2>
                 <p className="text-lg font-bold">{formatMoney(task.proposedCompensation)} <span className="text-xs font-normal">örnek tutar</span></p>
-                <PaymentBadge status={task.paymentSimulationStatus} />
+                <PaymentBadge status={task.paymentStatus} />
                 <p className="text-xs text-muted-foreground">Gerçek para transferi yapılmaz.</p>
                 {task.status === "REVISION_REQUESTED" && <Notice tone="warning" title="Düzeltilmiş kanıt bekleniyor" />}
                 {task.status === "COMPLETED" && <Notice tone="success" title="İnceleme tamamlandı" />}
@@ -431,8 +431,8 @@ export function LiveTaskCompleted({ taskId }: { taskId: string }) {
           <div className="mx-auto flex max-w-lg flex-col items-center gap-5 py-8 text-center">
             <span className="grid size-24 place-items-center rounded-full bg-success-soft text-success"><Check className="size-14" aria-hidden /></span>
             <p className="text-xl font-bold">{task.title}</p>
-            <PaymentBadge status={task.paymentSimulationStatus} />
-            <p className="text-sm text-muted-foreground">Kanıt onaylandı ve simüle ödeme serbest bırakıldı. Gerçek para transferi yapılmaz.</p>
+            <PaymentBadge status={task.paymentStatus} />
+            <p className="text-sm text-muted-foreground">Kanıt onaylandı ve kalan yarı da görev alana ödendi. Gerçek para transferi yapılmaz.</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild><Link to="/employer">Görevlerimi gör</Link></Button>
               <Button asChild variant="outline"><Link to="/employer/tasks/$taskId/review" params={{ taskId }}>Kanıt incelemesini gör</Link></Button>

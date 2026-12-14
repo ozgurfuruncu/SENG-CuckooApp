@@ -14,7 +14,7 @@ const task = {
   permissionConfirmed: true,
   requestedBy: null,
   status: "OPEN",
-  paymentSimulationStatus: "NOT_HELD",
+  paymentStatus: "NOT_FUNDED",
   createdAt: "2026-12-13T00:00:00Z",
 };
 
@@ -26,9 +26,9 @@ const application = {
   submittedAt: task.createdAt,
 };
 
-test("the employer loads applicants, selects one, and places the simulated hold", async ({ page }) => {
+test("the employer loads applicants, selects one, and funds the payment", async ({ page }) => {
   await fakeIdentityApi(page, "EMPLOYER");
-  let current: { status: string; assignedWorkerId: string | null; paymentSimulationStatus: string } = task;
+  let current: { status: string; assignedWorkerId: string | null; paymentStatus: string } = task;
   await page.route(/\/api\/v1\/tasks(?:\/|\?|$)/u, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
@@ -39,10 +39,10 @@ test("the employer loads applicants, selects one, and places the simulated hold"
       current = { ...current, status: "ASSIGNED", assignedWorkerId: application.workerId };
       return route.fulfill({ json: { ...task, ...current } });
     }
-    if (pathname.endsWith("/hold")) {
+    if (pathname.endsWith("/payment")) {
       expect(request.method()).toBe("POST");
-      current = { ...current, paymentSimulationStatus: "HELD_SIMULATED" };
-      return route.fulfill({ json: { taskId: task.id, status: "HELD_SIMULATED" } });
+      current = { ...current, paymentStatus: "FIRST_HALF_RELEASED" };
+      return route.fulfill({ json: { taskId: task.id, status: "FIRST_HALF_RELEASED", provider: "SIMULATED", totalAmount: 0, releasedToTaker: 0, heldAmount: 0, refundedToEmployer: 0 } });
     }
     if (pathname.endsWith("/applications")) return route.fulfill({ json: [application] });
     const item = { ...task, ...current };
@@ -54,8 +54,8 @@ test("the employer loads applicants, selects one, and places the simulated hold"
   await expect(page.getByText(application.note)).toBeVisible();
   await page.getByRole("button", { name: /görevi ata/ }).click();
   await expect(page.getByText("Görev atandı.")).toBeVisible();
-  await page.getByRole("button", { name: "Bekletmeyi kaydet" }).click();
-  await expect(page.getByText("Simüle ödeme bekletmeye alındı.")).toBeVisible();
+  await page.getByRole("button", { name: "Ödemeyi yap" }).click();
+  await expect(page.getByText("Ödeme yapıldı; tutarın yarısı görev alana aktarıldı.")).toBeVisible();
   await expect(page.getByRole("link", { name: /kanıtları incele/i })).toHaveCount(0);
 });
 

@@ -1,4 +1,4 @@
-import type { PaymentSimulationStatus, TaskStatus } from "./types";
+import type { PaymentStatus, TaskStatus } from "./types";
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
   OPEN: "Başvuruya açık",
@@ -8,11 +8,11 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   COMPLETED: "Tamamlandı",
   CANCELLED: "İptal edildi",
 };
-export const PAYMENT_LABEL: Record<PaymentSimulationStatus, string> = {
-  NOT_HELD: "Bekletme yapılmadı",
-  HELD_SIMULATED: "Bekletiliyor",
-  RELEASED_SIMULATED: "Serbest bırakıldı",
-  VOIDED_SIMULATED: "Bekletme iptal edildi",
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+  NOT_FUNDED: "Ödenmedi",
+  FIRST_HALF_RELEASED: "Yarısı ödendi",
+  FULLY_RELEASED: "Tamamı ödendi",
+  REMAINDER_REFUNDED: "Kalan yarı iade edildi",
 };
 export const CATEGORY_LABEL = {
   VEHICLE_PHOTO_CHECK: "Araç fotoğrafı çekimi",

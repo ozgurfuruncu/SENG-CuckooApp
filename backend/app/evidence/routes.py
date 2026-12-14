@@ -10,7 +10,7 @@ from starlette.datastructures import UploadFile
 from ..foundation.problems import Problem, problem_spec
 from ..identity.account import Profile, Role
 from ..identity.routes import current_profile, require_role
-from ..tasks.model import PaymentSimulationStatus, TaskStatus, fetch_task, tasks
+from ..tasks.model import PaymentStatus, TaskStatus, fetch_task, tasks
 from .media import MAX_NOTE_CHARS, MAX_PHOTOS, MIN_NOTE_CHARS, read_evidence_form, validate_photo
 from .model import EvidencePhoto, EvidenceSubmission, evidence_photos, evidence_submissions, submission_from_row
 from .retention import evidence_is_expired
@@ -64,7 +64,7 @@ def require_upload_state(task, actor: Profile) -> None:
         raise Problem(403, "FORBIDDEN", "Only the assigned task taker can upload evidence")
     if (
         task.status not in (TaskStatus.ASSIGNED, TaskStatus.REVISION_REQUESTED)
-        or task.payment_simulation_status != PaymentSimulationStatus.HELD_SIMULATED
+        or task.payment_status != PaymentStatus.FIRST_HALF_RELEASED
     ):
         raise Problem(409, "EVIDENCE_SUBMISSION_CONFLICT", "This task is not accepting evidence")
 

@@ -39,7 +39,7 @@ def test_task_uses_server_owned_fields_and_filters_visibility(client):
     _, worker = login_as(client, "taker@example.com", "TASK_TAKER", operatingCity="Ankara")
     response = client.post(TASKS, headers=employer, json={
         **VALID_TASK, "city": " Ankara ", "employerId": "wrong", "status": "COMPLETED",
-        "assignedWorkerId": "wrong", "paymentSimulationStatus": "RELEASED_SIMULATED",
+        "assignedWorkerId": "wrong", "paymentStatus": "FULLY_RELEASED",
         "requestedBy": "2026-12-14T13:00:00+03:00",
     })
     assert response.status_code == 201, response.text
@@ -47,7 +47,7 @@ def test_task_uses_server_owned_fields_and_filters_visibility(client):
     assert created["employerId"] == owner
     assert created["assignedWorkerId"] is None
     assert created["status"] == "OPEN"
-    assert created["paymentSimulationStatus"] == "NOT_HELD"
+    assert created["paymentStatus"] == "NOT_FUNDED"
     assert created["requestedBy"] == "2026-12-14T10:00:00Z"
     assert created["city"] == "Ankara"
     assert client.get(TASKS, headers=other_employer).json() == []

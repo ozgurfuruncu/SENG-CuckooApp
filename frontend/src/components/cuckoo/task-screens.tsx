@@ -92,16 +92,16 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
                   assign={(id) => perform(() => workflow.assign(task.id, id), "Görev atandı.")}
                 />
               )}
-              {task.status === "ASSIGNED" && task.paymentSimulationStatus === "NOT_HELD" && (
+              {task.status === "ASSIGNED" && task.paymentStatus === "NOT_FUNDED" && (
                 <Notice
-                  title="Simüle ödemenin bekletilmesi gerekiyor"
+                  title="Görev alanı onayladınız: ödemeyi yapın"
                   action={
-                    <Button disabled={pending} onClick={() => void perform(() => workflow.hold(task.id), "Simüle ödeme bekletmeye alındı.")}>
-                      <CreditCard /> Bekletmeyi kaydet
+                    <Button disabled={pending} onClick={() => void perform(() => workflow.fund(task.id), "Ödeme yapıldı; tutarın yarısı görev alana aktarıldı.")}>
+                      <CreditCard /> Ödemeyi yap
                     </Button>
                   }
                 >
-                  Gerçek para transferi yapılmaz.
+                  Tutarın tamamı tahsil edilir; yarısı hemen görev alana, kalan yarısı kanıtı onayladığınızda ödenir. Gerçek para transferi yapılmaz.
                 </Notice>
               )}
             </>
@@ -160,7 +160,7 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
 
 function LiveEvidenceActions({ task, role, actorId }: { task: LiveTask; role: Role; actorId: string }) {
   const taskId = task.id;
-  const held = task.paymentSimulationStatus === "HELD_SIMULATED";
+  const held = task.paymentStatus === "FIRST_HALF_RELEASED";
   if (role === "EMPLOYER" && task.employerId === actorId) {
     if (task.status === "ASSIGNED" && held) return <Notice title="Kanıt bekleniyor" />;
     if (task.status === "EVIDENCE_SUBMITTED" && held) {
@@ -197,8 +197,8 @@ function LiveEvidenceActions({ task, role, actorId }: { task: LiveTask; role: Ro
   return (
     <>
       {task.status === "ASSIGNED" && !held && (
-        <Notice tone="warning" title="Simüle ödeme kaydı bekleniyor">
-          İşveren simüle ödemeyi bekletmeye aldığında kanıt gönderebilirsiniz.
+        <Notice tone="warning" title="İşverenin ödemesi bekleniyor">
+          İşveren ödemeyi yaptığında tutarın yarısı size aktarılır ve kanıt gönderebilirsiniz.
         </Notice>
       )}
       {held && (task.status === "ASSIGNED" || task.status === "REVISION_REQUESTED") && (
@@ -211,8 +211,8 @@ function LiveEvidenceActions({ task, role, actorId }: { task: LiveTask; role: Ro
       {task.status === "EVIDENCE_SUBMITTED" && (
         <Notice title="İnceleme bekleniyor">Kanıtınız işverenin incelemesine gönderildi.</Notice>
       )}
-      {task.status === "COMPLETED" && task.paymentSimulationStatus === "RELEASED_SIMULATED" && (
-        <Notice tone="success" title="Görev tamamlandı">Simüle ödeme serbest bırakıldı.</Notice>
+      {task.status === "COMPLETED" && task.paymentStatus === "FULLY_RELEASED" && (
+        <Notice tone="success" title="Görev tamamlandı">Kalan yarı da size ödendi.</Notice>
       )}
       {["EVIDENCE_SUBMITTED", "REVISION_REQUESTED", "COMPLETED"].includes(task.status) && (
         <LiveEvidenceViewer key={task.status} taskId={taskId} />
@@ -352,31 +352,32 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
             </section>
           )}
           {task.status === "ASSIGNED" &&
-            task.paymentSimulationStatus === "NOT_HELD" && (
+            task.paymentStatus === "NOT_FUNDED" && (
               <Notice
-                title="Simüle ödemenin bekletilmesi gerekiyor"
+                title="Görev alanı onayladınız: ödemeyi yapın"
                 action={
                   <Button
                     onClick={() =>
                       feedback.accept(
                         run((s) =>
-                          api.simulatePaymentHold(s, actor.id, taskId),
+                          api.fundTaskPayment(s, actor.id, taskId),
                         ),
-                        "Simüle ödeme bekletmeye alındı.",
+                        "Ödeme yapıldı; tutarın yarısı görev alana aktarıldı.",
                       )
                     }
                   >
-                    <CreditCard /> Bekletmeyi kaydet
+                    <CreditCard /> Ödemeyi yap
                   </Button>
                 }
               >
-                Gerçek para transferi yapılmaz.
+                Tutarın tamamı tahsil edilir; yarısı hemen görev alana, kalan yarısı kanıtı onayladığınızda ödenir. Gerçek para transferi yapılmaz.
               </Notice>
             )}
           {task.status === "ASSIGNED" &&
-            task.paymentSimulationStatus === "HELD_SIMULATED" && (
+            task.paymentStatus === "FIRST_HALF_RELEASED" && (
               <Notice title="Kanıt bekleniyor">
-                Simüle ödeme bekletmeye alındı. Gerçek para transferi yapılmaz.
+                Ödeme yapıldı; yarısı görev alana aktarıldı, kalan yarı onayınızı
+                bekliyor. Gerçek para transferi yapılmaz.
               </Notice>
             )}
           {task.status === "EVIDENCE_SUBMITTED" && (
@@ -411,7 +412,7 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
                         onClick={() => {
                           feedback.accept(
                             run((s) => api.cancelTask(s, actor.id, taskId)),
-                            "Görev iptal edildi. Varsa simüle ödeme bekletmesi kaldırıldı.",
+                            "Görev iptal edildi. Ödeme yapıldıysa kalan yarı size iade edildi.",
                           );
                           setCancelConfirm(false);
                         }}
@@ -427,8 +428,8 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
                     </div>
                   }
                 >
-                  Bu işlem görevi kapatır ve varsa simüle ödeme bekletmesini
-                  kaldırır.
+                  Bu işlem görevi kapatır. Ödeme yapıldıysa görev alana ödenen
+                  yarı onda kalır, kalan yarı size iade edilir.
                 </Notice>
               ) : (
                 <Button variant="danger" onClick={() => setCancelConfirm(true)}>
@@ -505,10 +506,10 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
           )}
           {assigned &&
             task.status === "ASSIGNED" &&
-            task.paymentSimulationStatus === "NOT_HELD" && (
-              <Notice tone="warning" title="Simüle ödeme kaydı bekleniyor">
-                İşveren simüle ödemeyi bekletmeye aldığında kanıt
-                gönderebilirsiniz. Gerçek para transferi yapılmaz.
+            task.paymentStatus === "NOT_FUNDED" && (
+              <Notice tone="warning" title="İşverenin ödemesi bekleniyor">
+                İşveren ödemeyi yaptığında tutarın yarısı size aktarılır ve
+                kanıt gönderebilirsiniz. Gerçek para transferi yapılmaz.
               </Notice>
             )}
           {assigned &&
@@ -522,7 +523,7 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
                 <Button
                   asChild
                   variant={
-                    task.paymentSimulationStatus === "NOT_HELD"
+                    task.paymentStatus === "NOT_FUNDED"
                       ? "outline"
                       : "primary"
                   }
@@ -542,7 +543,7 @@ function TaskContent({ taskId, role }: { taskId: string; role: Role }) {
           )}
           {assigned && task.status === "COMPLETED" && (
             <Notice tone="success" title="Görev tamamlandı">
-              Simüle ödeme serbest bırakıldı. Gerçek para transferi yapılmaz.
+              Kalan yarı da size ödendi. Gerçek para transferi yapılmaz.
               {task.lastReviewNote && (
                 <span className="mt-1 block">
                   İnceleme notu: {task.lastReviewNote}

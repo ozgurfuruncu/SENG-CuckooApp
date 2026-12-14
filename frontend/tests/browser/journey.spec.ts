@@ -72,7 +72,7 @@ test("both demo roles complete a private evidence revision without business netw
   await expect(page.getByRole("alert")).toBeVisible();
 
   await switchAccount(page, "u-deniz");
-  await page.getByRole("button", { name: "Bekletmeyi kaydet" }).click();
+  await page.getByRole("button", { name: "Ödemeyi yap" }).click();
   await switchAccount(page, "u-sarah");
   await page.getByRole("link", { name: "Kanıt gönder" }).click();
   const photos = page.locator("fieldset").getByRole("checkbox");
@@ -133,7 +133,7 @@ test("both demo roles complete a private evidence revision without business netw
     page.getByText(/Gerçek para transferi yapılmaz/).first(),
   ).toBeVisible();
   await expect(
-    page.getByText(/simüle ödeme serbest bırakıldı/i).first(),
+    page.getByText(/kalan yarı da görev alana ödendi/i).first(),
   ).toBeVisible();
   await page.getByRole("link", { name: "Kanıt incelemesini gör" }).click();
   await expect(page.getByText("İnceleme tamamlandı")).toBeVisible();

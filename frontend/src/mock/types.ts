@@ -8,11 +8,11 @@ export type TaskStatus =
   | "REVISION_REQUESTED"
   | "COMPLETED"
   | "CANCELLED";
-export type PaymentSimulationStatus =
-  | "NOT_HELD"
-  | "HELD_SIMULATED"
-  | "RELEASED_SIMULATED"
-  | "VOIDED_SIMULATED";
+export type PaymentStatus =
+  | "NOT_FUNDED"
+  | "FIRST_HALF_RELEASED"
+  | "FULLY_RELEASED"
+  | "REMAINDER_REFUNDED";
 
 export interface User {
   id: string;
@@ -36,7 +36,7 @@ export interface Task {
   permissionConfirmed: boolean;
   requestedBy: string | null;
   status: TaskStatus;
-  paymentSimulationStatus: PaymentSimulationStatus;
+  paymentStatus: PaymentStatus;
   assignedTaskTakerId: string | null;
   lastReviewNote: string | null;
   createdAt: string;
@@ -84,7 +84,7 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "PROFILE_INCOMPLETE"
-  | "HOLD_REQUIRED"
+  | "PAYMENT_REQUIRED"
   | "UNAUTHORIZED"
   // Live API only: network failure, 5xx or an unreadable response.
   | "UNAVAILABLE";

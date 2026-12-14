@@ -11,6 +11,7 @@ from app.applications.model import task_applications
 from app.foundation.database import create_database_engine
 from app.identity.account import accounts
 from app.main import create_app
+from app.payments.ledger import payment_entries
 from app.tasks.model import tasks
 from .test_identity import client, database, migrate_database
 
@@ -85,14 +86,14 @@ def test_application_identity_and_city_are_resolved_on_the_server(client, databa
     assert client.get(path, headers=employer).json() == [application]
 
 
-def test_assignment_and_hold_are_owner_only_and_reject_invalid_state_without_writes(client, database):
+def test_assignment_and_funding_are_owner_only_and_reject_invalid_state_without_writes(client, database):
     _, owner = register(client, "owner", "EMPLOYER")
     _, unrelated = register(client, "unrelated", "EMPLOYER")
     worker_id, worker = register(client, "worker", "TASK_TAKER", "Ankara")
     _, other_worker = register(client, "other-worker", "TASK_TAKER", "Ankara")
     task_id, second_task = (post_task(client, owner) for _ in range(2))
     path = f"{API}/tasks/{task_id}"
-    hold = f"{path}/payment-simulation/hold"
+    fund = f"{path}/payment"
     application = client.post(f"{path}/applications", headers=worker, json={})
     assert application.status_code == 201, application.text
     application_id = application.json()["id"]
@@ -104,29 +105,31 @@ def test_assignment_and_hold_are_owner_only_and_reject_invalid_state_without_wri
     assert_problem(client.post(f"{path}/assignment", headers=unrelated, json=selection), 403)
     assert_problem(client.post(f"{path}/assignment", headers=owner, json={}), 400)
     assert_problem(client.post(f"{API}/tasks/{second_task}/assignment", headers=owner, json=selection), 404, "APPLICATION_NOT_FOUND")
-    assert_problem(client.post(hold, headers=owner), 409, "PAYMENT_HOLD_CONFLICT")
+    assert_problem(client.post(fund, headers=owner), 409, "PAYMENT_FUNDING_CONFLICT")
     with database.connect() as connection:
         row = connection.execute(select(tasks).where(tasks.c.id == task_id)).one()
-    assert (row.status, row.assigned_worker_id, row.payment_simulation_status) == ("OPEN", None, "NOT_HELD")
+    assert (row.status, row.assigned_worker_id, row.payment_status) == ("OPEN", None, "NOT_FUNDED")
 
     assignment = client.post(f"{path}/assignment", headers=owner, json=selection)
     assert assignment.status_code == 200, assignment.text
     assert (assignment.json()["status"], assignment.json()["assignedWorkerId"]) == ("ASSIGNED", worker_id)
     assert_problem(client.post(f"{path}/assignment", headers=owner, json=selection), 409)
     assert_problem(client.post(f"{path}/applications", headers=other_worker, json={}), 409)
-    assert_problem(client.post(hold, headers=worker), 403)
-    assert_problem(client.post(hold, headers=unrelated), 403)
-    assert_problem(client.post(f"{API}/tasks/{MISSING_ID}/payment-simulation/hold", headers=owner), 404)
-    held = client.post(hold, headers=owner)
-    assert held.status_code == 200, held.text
-    assert held.json() == {
-        "taskId": task_id, "status": "HELD_SIMULATED", "disclaimer": "No real money is moved.",
+    assert_problem(client.post(fund, headers=worker), 403)
+    assert_problem(client.post(fund, headers=unrelated), 403)
+    assert_problem(client.post(f"{API}/tasks/{MISSING_ID}/payment", headers=owner), 404)
+    funded = client.post(fund, headers=owner)
+    assert funded.status_code == 200, funded.text
+    assert funded.json() == {
+        "taskId": task_id, "status": "FIRST_HALF_RELEASED", "provider": "SIMULATED",
+        "totalAmount": 0.0, "releasedToTaker": 0.0, "heldAmount": 0.0, "refundedToEmployer": 0.0,
+        "disclaimer": "No real money is moved.",
     }
-    assert_problem(client.post(hold, headers=owner), 409)
+    assert_problem(client.post(fund, headers=owner), 409, "PAYMENT_FUNDING_CONFLICT")
     with database.connect() as connection:
         row = connection.execute(select(tasks).where(tasks.c.id == task_id)).one()
         applications = connection.execute(select(task_applications.c.id)).scalars().all()
-    assert (row.status, row.assigned_worker_id, row.payment_simulation_status) == ("ASSIGNED", worker_id, "HELD_SIMULATED")
+    assert (row.status, row.assigned_worker_id, row.payment_status) == ("ASSIGNED", worker_id, "FIRST_HALF_RELEASED")
     assert applications == [application_id]
 
 
@@ -142,7 +145,7 @@ def race(client, path, headers, bodies):
 
 
 @pytest.mark.skipif(not os.environ.get("BOOTSTRAP_TEST_DATABASE_URL"), reason="PostgreSQL integration URL not supplied")
-def test_postgresql_races_persist_one_application_assignment_and_hold(monkeypatch):
+def test_postgresql_races_persist_one_application_assignment_and_funding(monkeypatch):
     url = os.environ["BOOTSTRAP_TEST_DATABASE_URL"]
     migrate_database(url, monkeypatch)
     engine = create_database_engine(url)
@@ -172,15 +175,15 @@ def test_postgresql_races_persist_one_application_assignment_and_hold(monkeypatc
             )
             assert assigned.status_code == 200, assigned.text
             assert_problem(rejected, 409, "TASK_NOT_OPEN")
-            held, repeat = race(client, f"{path}/payment-simulation/hold", owner, [None, None])
+            held, repeat = race(client, f"{path}/payment", owner, [None, None])
             assert held.status_code == 200, held.text
-            assert_problem(repeat, 409, "PAYMENT_HOLD_CONFLICT")
+            assert_problem(repeat, 409, "PAYMENT_FUNDING_CONFLICT")
 
         with engine.connect() as connection:
             row = connection.execute(select(tasks).where(tasks.c.id == task_id)).one()
             rows = connection.execute(select(task_applications).where(task_applications.c.task_id == task_id)).all()
-        assert (row.status, row.assigned_worker_id, row.payment_simulation_status) == (
-            "ASSIGNED", assigned.json()["assignedWorkerId"], "HELD_SIMULATED",
+        assert (row.status, row.assigned_worker_id, row.payment_status) == (
+            "ASSIGNED", assigned.json()["assignedWorkerId"], "FIRST_HALF_RELEASED",
         )
         assert {(row.id, row.worker_id, row.note) for row in rows} == {
             (app["id"], app["workerId"], app["note"]) for app in applications
@@ -189,6 +192,7 @@ def test_postgresql_races_persist_one_application_assignment_and_hold(monkeypatc
         try:
             with engine.begin() as connection:
                 if task_id is not None:
+                    connection.execute(delete(payment_entries).where(payment_entries.c.task_id == task_id))
                     connection.execute(delete(task_applications).where(task_applications.c.task_id == task_id))
                     connection.execute(delete(tasks).where(tasks.c.id == task_id))
                 if account_ids:

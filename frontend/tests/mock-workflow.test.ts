@@ -50,7 +50,7 @@ function assigned() {
 }
 
 function held() {
-  return success(api.simulatePaymentHold(assigned(), owner, taskId)).state;
+  return success(api.fundTaskPayment(assigned(), owner, taskId)).state;
 }
 
 function submitted() {
@@ -60,7 +60,7 @@ function submitted() {
 test("creates an open task with zero illustrative compensation and no held payment", () => {
   const response = success(api.createTask(createSeed(), owner, taskInput));
   assert.equal(response.data.status, "OPEN");
-  assert.equal(response.data.paymentSimulationStatus, "NOT_HELD");
+  assert.equal(response.data.paymentStatus, "NOT_FUNDED");
   assert.equal(response.data.assignedTaskTakerId, null);
   assert.equal(response.data.proposedCompensation, 0);
   assert.equal(response.data.requestedBy, null);
@@ -170,7 +170,7 @@ test("limits applications to open tasks and eligible takers with a declared city
   );
 });
 
-test("protects applicant lists, assignment and the simulated hold", () => {
+test("protects applicant lists, assignment and payment funding", () => {
   const state = createSeed();
   reject(state, "FORBIDDEN", () =>
     api.listTaskApplications(state, taker, taskId),
@@ -182,24 +182,24 @@ test("protects applicant lists, assignment and the simulated hold", () => {
     api.assignTask(state, owner, taskId, { applicationId: "a-3" }),
   );
   reject(state, "CONFLICT", () =>
-    api.simulatePaymentHold(state, owner, taskId),
+    api.fundTaskPayment(state, owner, taskId),
   );
   const selected = assigned();
   reject(selected, "CONFLICT", () =>
     api.assignTask(selected, owner, taskId, { applicationId: "a-2" }),
   );
   reject(selected, "FORBIDDEN", () =>
-    api.simulatePaymentHold(selected, taker, taskId),
+    api.fundTaskPayment(selected, taker, taskId),
   );
   const confirmed = held();
   reject(confirmed, "CONFLICT", () =>
-    api.simulatePaymentHold(confirmed, owner, taskId),
+    api.fundTaskPayment(confirmed, owner, taskId),
   );
 });
 
-test("requires an assigned taker, an active hold, and valid photo and note counts", () => {
+test("requires an assigned taker, funded payment, and valid photo and note counts", () => {
   const selected = assigned();
-  reject(selected, "HOLD_REQUIRED", () =>
+  reject(selected, "PAYMENT_REQUIRED", () =>
     api.submitTaskEvidence(selected, taker, taskId, evidence),
   );
   const confirmed = held();
@@ -276,7 +276,7 @@ test("exposes evidence, history and revision notes only to demo participants", (
   );
 });
 
-test("requires a trimmed revision reason and active hold, with approval notes optional", () => {
+test("requires a trimmed revision reason and funded payment, with approval notes optional", () => {
   const state = submitted();
   reject(state, "FORBIDDEN", () =>
     api.reviewTaskEvidence(state, taker, taskId, { decision: "APPROVE" }),
@@ -302,11 +302,11 @@ test("requires a trimmed revision reason and active hold, with approval notes op
     ...state,
     tasks: state.tasks.map((task) =>
       task.id === taskId
-        ? { ...task, paymentSimulationStatus: "NOT_HELD" as const }
+        ? { ...task, paymentStatus: "NOT_FUNDED" as const }
         : task,
     ),
   };
-  reject(noHold, "HOLD_REQUIRED", () =>
+  reject(noHold, "PAYMENT_REQUIRED", () =>
     api.reviewTaskEvidence(noHold, owner, taskId, {
       decision: "REQUEST_REVISION",
       note: "Tamponu tekrar çekin.",
@@ -319,7 +319,7 @@ test("requires a trimmed revision reason and active hold, with approval notes op
     }),
   );
   assert.equal(revised.data.lastReviewNote, "Tamponu tekrar çekin.");
-  assert.equal(revised.data.paymentSimulationStatus, "HELD_SIMULATED");
+  assert.equal(revised.data.paymentStatus, "FIRST_HALF_RELEASED");
   assert.equal(
     success(
       api.reviewTaskEvidence(state, owner, taskId, { decision: "APPROVE" }),
@@ -378,7 +378,7 @@ test("runs the new-task journey through application, revision and atomic demo co
       applicationId: applied.data.id,
     }),
   );
-  const hold = success(api.simulatePaymentHold(selected.state, owner, id));
+  const hold = success(api.fundTaskPayment(selected.state, owner, id));
   const first = success(
     api.submitTaskEvidence(hold.state, taker, id, evidence),
   );
@@ -401,7 +401,7 @@ test("runs the new-task journey through application, revision and atomic demo co
     }),
   );
   assert.equal(complete.data.status, "COMPLETED");
-  assert.equal(complete.data.paymentSimulationStatus, "RELEASED_SIMULATED");
+  assert.equal(complete.data.paymentStatus, "FULLY_RELEASED");
   assert.deepEqual(
     complete.state.history.slice(-2).map((event) => event.type),
     ["EVIDENCE_APPROVED", "PAYMENT_RELEASED"],
@@ -411,19 +411,39 @@ test("runs the new-task journey through application, revision and atomic demo co
   );
 });
 
-test("cancels eligible tasks and voids an existing simulated hold", () => {
+test("cancels eligible tasks and refunds only the held half of a funded task", () => {
   const open = success(api.cancelTask(createSeed(), owner, taskId));
-  assert.equal(open.data.paymentSimulationStatus, "NOT_HELD");
+  assert.equal(open.data.paymentStatus, "NOT_FUNDED");
   const state = held();
   reject(state, "FORBIDDEN", () => api.cancelTask(state, taker, taskId));
   const cancelled = success(api.cancelTask(state, owner, taskId));
   assert.equal(cancelled.data.status, "CANCELLED");
-  assert.equal(cancelled.data.paymentSimulationStatus, "VOIDED_SIMULATED");
+  assert.equal(cancelled.data.paymentStatus, "REMAINDER_REFUNDED");
   reject(cancelled.state, "CONFLICT", () =>
     api.cancelTask(cancelled.state, owner, taskId),
   );
   const review = submitted();
   reject(review, "CONFLICT", () => api.cancelTask(review, owner, taskId));
+});
+
+test("employer payment stats follow the half-now, half-on-approval ledger rules", () => {
+  const base = createSeed().tasks[0];
+  const tasks = [
+    { ...base, id: "a", proposedCompensation: 100, paymentStatus: "FULLY_RELEASED" as const },
+    { ...base, id: "b", proposedCompensation: 51, paymentStatus: "FIRST_HALF_RELEASED" as const },
+    { ...base, id: "c", proposedCompensation: 150.01, paymentStatus: "REMAINDER_REFUNDED" as const },
+    { ...base, id: "d", proposedCompensation: 30, paymentStatus: "NOT_FUNDED" as const },
+  ];
+  assert.deepEqual(api.employerPaymentStats(tasks), {
+    totalFunded: 301.01,
+    releasedToTakers: 200.5,
+    currentlyHeld: 25.5,
+    refundedToEmployer: 75.01,
+    tasksByPaymentStatus: { NOT_FUNDED: 1, FIRST_HALF_RELEASED: 1, FULLY_RELEASED: 1, REMAINDER_REFUNDED: 1 },
+  });
+  assert.deepEqual(api.employerPaymentStats([]).tasksByPaymentStatus, {
+    NOT_FUNDED: 0, FIRST_HALF_RELEASED: 0, FULLY_RELEASED: 0, REMAINDER_REFUNDED: 0,
+  });
 });
 
 test("formats Turkish dates in Istanbul and money in TRY", () => {

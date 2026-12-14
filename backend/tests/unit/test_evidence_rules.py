@@ -17,7 +17,7 @@ from app.evidence.retention import evidence_is_expired, purge_expired_evidence
 from app.evidence.review import ReviewRequest, review_task_evidence
 from app.foundation.problems import Problem
 from app.identity.account import Profile, Role
-from app.tasks.model import PaymentSimulationStatus, TaskStatus
+from app.tasks.model import PaymentStatus, TaskStatus
 
 
 @pytest.mark.parametrize("fields", [
@@ -44,12 +44,12 @@ def review_context():
         description="Capture the front and rear of the vehicle.",
         city="Ankara",
         category="VEHICLE_PHOTO_CHECK",
-        proposed_compensation=0,
+        proposed_compensation=150.01,
         required_evidence="Two photos",
         permission_confirmed=True,
         requested_by=None,
         status=TaskStatus.EVIDENCE_SUBMITTED,
-        payment_simulation_status=PaymentSimulationStatus.HELD_SIMULATED,
+        payment_status=PaymentStatus.FIRST_HALF_RELEASED,
         created_at=datetime(2026, 12, 13, tzinfo=UTC),
         terminal_at=None,
     )
@@ -60,9 +60,15 @@ def review_context():
     transaction.__enter__.return_value = connection
     engine = Mock()
     engine.begin.return_value = transaction
-    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(database_engine=engine)))
+    provider = Mock()
+    provider.name = "SIMULATED"
+    provider.payout.return_value = "sim_reference"
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
+        database_engine=engine, payment_provider=provider,
+    )))
     return SimpleNamespace(
         owner=owner, task=task, connection=connection, transaction=transaction, request=request,
+        provider=provider,
     )
 
 
@@ -70,7 +76,8 @@ def review_context():
     ({"employer_id": "another-employer"}, 403, "FORBIDDEN"),
     ({"status": TaskStatus.ASSIGNED}, 409, "EVIDENCE_REVIEW_CONFLICT"),
     ({"status": TaskStatus.REVISION_REQUESTED}, 409, "EVIDENCE_REVIEW_CONFLICT"),
-    ({"payment_simulation_status": PaymentSimulationStatus.NOT_HELD}, 409, "EVIDENCE_REVIEW_CONFLICT"),
+    ({"payment_status": PaymentStatus.NOT_FUNDED}, 409, "EVIDENCE_REVIEW_CONFLICT"),
+    ({"payment_status": PaymentStatus.FULLY_RELEASED}, 409, "EVIDENCE_REVIEW_CONFLICT"),
 ])
 def test_ineligible_reviews_do_not_attempt_evidence_or_task_update(review_context, values, status, code):
     context = review_context
@@ -84,6 +91,7 @@ def test_ineligible_reviews_do_not_attempt_evidence_or_task_update(review_contex
     context.connection.execute.assert_called_once()
     assert context.connection.execute.call_args.args[0].is_select
     context.connection.scalar.assert_not_called()
+    assert context.provider.method_calls == []
 
 
 def test_stale_evidence_id_does_not_trigger_a_task_update(review_context):
@@ -101,15 +109,16 @@ def test_stale_evidence_id_does_not_trigger_a_task_update(review_context):
     assert "review_decision IS NULL" in str(evidence_update)
     context.connection.execute.assert_called_once()
     assert context.connection.execute.call_args.args[0].is_select
+    assert context.provider.method_calls == []
 
 
 @pytest.mark.parametrize("decision, note, status, payment_status", [
-    ("REQUEST_REVISION", "  Please photograph the rear.  ", TaskStatus.REVISION_REQUESTED, PaymentSimulationStatus.HELD_SIMULATED),
-    ("APPROVE", "", TaskStatus.COMPLETED, PaymentSimulationStatus.RELEASED_SIMULATED),
+    ("REQUEST_REVISION", "  Please photograph the rear.  ", TaskStatus.REVISION_REQUESTED, PaymentStatus.FIRST_HALF_RELEASED),
+    ("APPROVE", "", TaskStatus.COMPLETED, PaymentStatus.FULLY_RELEASED),
 ])
 def test_review_writes_the_bound_evidence_and_task_in_one_transaction(review_context, decision, note, status, payment_status):
     context = review_context
-    updated = SimpleNamespace(**(vars(context.task) | {"status": status, "payment_simulation_status": payment_status}))
+    updated = SimpleNamespace(**(vars(context.task) | {"status": status, "payment_status": payment_status}))
     context.connection.execute.return_value.one.return_value = updated
     task = review_task_evidence(
         context.request, context.task.id,
@@ -117,8 +126,21 @@ def test_review_writes_the_bound_evidence_and_task_in_one_transaction(review_con
     )
 
     assert task.status == status
-    assert task.paymentSimulationStatus == payment_status
-    read, evidence_write, task_write = context.connection.method_calls
+    assert task.paymentStatus == payment_status
+    if decision == "APPROVE":
+        read, evidence_write, ledger_write, task_write = context.connection.method_calls
+        # 150.01 TRY: the first half (75.00) was paid at funding; approval pays the remaining 75.01.
+        context.provider.payout.assert_called_once_with(
+            payee_id="worker", amount_minor=7501, idempotency_key="task:SECOND_HALF",
+        )
+        ledger_params = ledger_write.args[0].compile().params
+        assert (ledger_params["milestone"], ledger_params["kind"], ledger_params["amount_minor"]) == (
+            "SECOND_HALF", "PAYOUT", 7501,
+        )
+        assert ledger_params["provider_reference"] == "sim_reference"
+    else:
+        read, evidence_write, task_write = context.connection.method_calls
+        assert context.provider.method_calls == []
     assert "FOR UPDATE" in str(read.args[0].compile(dialect=postgresql.dialect()))
     evidence_params = evidence_write.args[0].compile().params
     assert evidence_params["review_decision"] == decision
@@ -129,10 +151,10 @@ def test_review_writes_the_bound_evidence_and_task_in_one_transaction(review_con
     task_params = task_write.args[0].compile().params
     assert task_params["status"] == status
     if decision == "APPROVE":
-        assert task_params["payment_simulation_status"] == payment_status
+        assert task_params["payment_status"] == payment_status
         assert task_params["terminal_at"] == evidence_params["reviewed_at"]
     else:
-        assert "payment_simulation_status" not in task_params
+        assert "payment_status" not in task_params
         assert "terminal_at" not in task_params
     context.transaction.__exit__.assert_called_once_with(None, None, None)
 

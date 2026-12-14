@@ -4,11 +4,11 @@ import { useCallback, useState } from "react";
 import { LIVE_IDENTITY } from "@/api/live";
 import { workflow } from "@/api/workflow";
 import mascot from "@/assets/mascot.png";
-import { listTasks } from "@/mock/api";
-import { formatMoney } from "@/mock/format";
+import { employerPaymentStats, listTasks, type PaymentStatsView } from "@/mock/api";
+import { formatMoney, PAYMENT_LABEL } from "@/mock/format";
 import { CITIES } from "@/mock/seed";
 import { useDemo } from "@/mock/store";
-import type { Task, User } from "@/mock/types";
+import type { PaymentStatus, Task, User } from "@/mock/types";
 import { AppShell, PageHeader } from "./shell";
 import { TaskCard } from "./task-bits";
 import { Button, EmptyState, Field, inputClass } from "./ui";
@@ -25,9 +25,11 @@ export function EmployerDashboard() {
 function LiveEmployerDashboard() {
   const { actor } = useDemo();
   const query = useWorkflowQuery(workflow.listTasks);
+  const stats = useWorkflowQuery(workflow.paymentStats);
   return (
     <>
       <EmployerIntro actor={actor} />
+      <WorkflowResult {...stats}>{(data) => <PaymentStats stats={data} />}</WorkflowResult>
       <WorkflowResult {...query}>
         {(data) => <EmployerTasks tasks={data.map(toTaskView)} />}
       </WorkflowResult>
@@ -41,6 +43,7 @@ function DemoEmployerDashboard() {
   return (
     <>
       <EmployerIntro actor={actor} />
+      <PaymentStats stats={employerPaymentStats(tasks)} />
       <EmployerTasks tasks={tasks} />
     </>
   );
@@ -76,6 +79,39 @@ function EmployerIntro({ actor }: { actor: User | null }) {
         <ArrowRight className="size-5 shrink-0" />
       </Link>
     </>
+  );
+}
+
+const PAYMENT_ORDER: PaymentStatus[] = ["NOT_FUNDED", "FIRST_HALF_RELEASED", "FULLY_RELEASED", "REMAINDER_REFUNDED"];
+
+/** ADR-003 employer payment totals. Amounts come from the payment ledger in live mode. */
+function PaymentStats({ stats }: { stats: PaymentStatsView }) {
+  const totals: [string, number][] = [
+    ["Toplam ödenen", stats.totalFunded],
+    ["Görev alanlara aktarılan", stats.releasedToTakers],
+    ["Onay bekleyen (tutulan)", stats.currentlyHeld],
+    ["Size iade edilen", stats.refundedToEmployer],
+  ];
+  return (
+    <section aria-labelledby="payment-stats-title" className="mb-7 rounded-2xl border bg-card p-5">
+      <h2 id="payment-stats-title" className="text-lg font-bold">Ödeme özeti</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-4">
+        {totals.map(([label, amount]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-xl font-bold">{formatMoney(amount)}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+        {PAYMENT_ORDER.map((status) => (
+          <li key={status}>
+            {PAYMENT_LABEL[status]}: <span className="font-semibold text-foreground">{stats.tasksByPaymentStatus[status]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">Gerçek para transferi yapılmaz.</p>
+    </section>
   );
 }
 
@@ -115,7 +151,7 @@ function EmployerTasks({ tasks }: { tasks: Task[] }) {
             role="EMPLOYER"
             extra={
               <span className="text-xs font-semibold">
-                {formatMoney(task.proposedCompensation)} (örnek tutar)
+                {formatMoney(task.proposedCompensation)}
               </span>
             }
           />

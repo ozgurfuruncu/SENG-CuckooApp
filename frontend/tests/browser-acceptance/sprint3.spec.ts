@@ -67,7 +67,7 @@ async function submitEvidence(page: Page, path: string, notes: string, resubmiss
     () => page.getByRole("button", { name: resubmission ? "Kanıtı yeniden gönder" : "Kanıt gönder", exact: true }).click());
 }
 
-test("live roles complete private evidence, revision and simulated release", async ({ browser, baseURL }) => {
+test("live roles complete private evidence, revision and the second-half payment", async ({ browser, baseURL }) => {
   const [employer, taker, outsider] = await Promise.all([
     browser.newPage({ baseURL }), browser.newPage({ baseURL }), browser.newPage({ baseURL }),
   ]);
@@ -114,9 +114,9 @@ test("live roles complete private evidence, revision and simulated release", asy
     const assigned = await apiResponse(employer, "POST", `${path}/assignment`, 200,
       () => employer.getByRole("button", { name: /görevi ata/iu }).click());
     expect(assigned.assignedWorkerId).toBe(worker.id);
-    const held = await apiResponse(employer, "POST", `${path}/payment-simulation/hold`, 200,
-      () => employer.getByRole("button", { name: "Bekletmeyi kaydet" }).click());
-    expect(held.status).toBe("HELD_SIMULATED");
+    const held = await apiResponse(employer, "POST", `${path}/payment`, 200,
+      () => employer.getByRole("button", { name: "Ödemeyi yap" }).click());
+    expect(held.status).toBe("FIRST_HALF_RELEASED");
 
     await taker.reload();
     await taker.getByRole("link", { name: "Kanıt gönder", exact: true }).click();
@@ -134,7 +134,7 @@ test("live roles complete private evidence, revision and simulated release", asy
     await employer.getByLabel("İnceleme notu").fill(reason);
     const revised = await apiResponse(employer, "POST", `${path}/review`, 200,
       () => employer.getByRole("button", { name: "Düzeltme iste", exact: true }).click());
-    expect(revised).toMatchObject({ status: "REVISION_REQUESTED", paymentSimulationStatus: "HELD_SIMULATED" });
+    expect(revised).toMatchObject({ status: "REVISION_REQUESTED", paymentStatus: "FIRST_HALF_RELEASED" });
 
     await taker.goto(`/taker${path}`);
     await taker.getByRole("link", { name: "Kanıtı düzelt", exact: true }).click();
@@ -147,17 +147,17 @@ test("live roles complete private evidence, revision and simulated release", asy
     await expect(employer.getByText(second.notes, { exact: true }).first()).toBeVisible();
     const completed = await apiResponse(employer, "POST", `${path}/review`, 200,
       () => employer.getByRole("button", { name: "Onayla ve tamamla", exact: true }).click());
-    expect(completed).toMatchObject({ status: "COMPLETED", paymentSimulationStatus: "RELEASED_SIMULATED" });
+    expect(completed).toMatchObject({ status: "COMPLETED", paymentStatus: "FULLY_RELEASED" });
 
     await expect(employer).toHaveURL(`${baseURL}/employer${path}/completed`);
     await Promise.all([employer.reload(), taker.goto(`/taker${path}`)]);
     for (const [participant, token] of [[employer, owner.token], [taker, worker.token]] as const) {
-      await expect(participant.getByText("Serbest bırakıldı", { exact: false }).first()).toBeVisible();
+      await expect(participant.getByText("Tamamı ödendi", { exact: false }).first()).toBeVisible();
       const persisted = await participant.request.get(`/api/v1${path}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       expect(persisted.status()).toBe(200);
-      expect(await persisted.json()).toMatchObject({ status: "COMPLETED", paymentSimulationStatus: "RELEASED_SIMULATED" });
+      expect(await persisted.json()).toMatchObject({ status: "COMPLETED", paymentStatus: "FULLY_RELEASED" });
     }
   } finally {
     await Promise.all([employer.close(), taker.close(), outsider.close()]);

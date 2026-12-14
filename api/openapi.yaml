@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Cuckoo API
-  version: 0.2.1-draft
+  version: 0.3.0-draft
   description: >
     Sprint 1 contract for a bounded local-task workflow. For the first
-    release, only VEHICLE_PHOTO_CHECK is supported. Payments are simulated; no
-    real funds, escrow, vehicle custody, professional inspection or legal agency
-    are provided. This contract is the Sprint 1 API baseline; later changes require reviewed version control.
+    release, only VEHICLE_PHOTO_CHECK is supported. Payments follow the
+    milestone flow of ADR-003 through a replaceable provider; the MVP provider
+    is SIMULATED, so no real funds, escrow, vehicle custody, professional
+    inspection or legal agency are provided. This contract is the Sprint 1 API baseline; later changes require reviewed version control.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local development API
@@ -18,6 +19,7 @@ tags:
   - name: Applications
   - name: Evidence
   - name: Task reviews
+  - name: Payments
 security:
   - BearerAuth: []
 paths:
@@ -120,6 +122,22 @@ paths:
                 $ref: '#/components/schemas/Profile'
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /me/payment-stats:
+    get:
+      tags: [Payments]
+      operationId: getEmployerPaymentStats
+      summary: Get payment totals for the authenticated employer's own tasks
+      description: >
+        EMPLOYER only; a TASK_TAKER receives 403. Totals are computed from the
+        payment ledger of tasks the caller owns. Amounts are in TRY.
+      responses:
+        '200':
+          description: Employer payment stats
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmployerPaymentStats'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /tasks:
     get:
       tags: [Tasks]
@@ -159,7 +177,7 @@ paths:
       summary: Create a bounded vehicle photo-check task
       description: >-
         Only EMPLOYER accounts may create tasks. The authenticated employer owns
-        the task. Initial status is OPEN, simulated payment status is NOT_HELD
+        the task. Initial status is OPEN, payment status is NOT_FUNDED
         and assignedWorkerId is null. Required text contains a non-whitespace
         character. Unknown request fields are ignored. Client-supplied ownership
         or lifecycle fields cannot override server-owned values.
@@ -278,28 +296,33 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
-  /tasks/{taskId}/payment-simulation/hold:
+  /tasks/{taskId}/payment:
     parameters:
       - $ref: '#/components/parameters/TaskId'
     post:
-      tags: [Tasks]
-      operationId: simulatePaymentHold
-      summary: Employer records simulated payment hold for assigned task
+      tags: [Payments]
+      operationId: fundTaskPayment
+      summary: Employer funds the full price and releases the first half to the taker
       description: >
-        Only the task-owning employer records a hold. This updates the
-        simulated payment status to HELD_SIMULATED and leaves the task ASSIGNED.
-        Repeating a hold or holding a non-ASSIGNED task returns 409. No money
-        moves and no payment details are processed.
+        Only the task-owning employer may fund, while the task is ASSIGNED and
+        NOT_FUNDED. In one transaction the provider charges the full
+        proposedCompensation, pays floor(total/2) to the assigned taker and the
+        payment status becomes FIRST_HALF_RELEASED; the remainder stays held
+        until approval. Funding an ineligible task returns 409
+        PAYMENT_FUNDING_CONFLICT. A provider failure changes nothing and
+        returns 502 PAYMENT_PROVIDER_ERROR. The MVP provider is SIMULATED and
+        moves no money.
       responses:
         '200':
-          description: Simulated hold recorded
+          description: Task funded and first half released
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PaymentSimulation'}
+              schema: {$ref: '#/components/schemas/TaskPayment'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '502': {$ref: '#/components/responses/ProviderError'}
   /tasks/{taskId}/evidence:
     parameters:
       - $ref: '#/components/parameters/TaskId'
@@ -309,8 +332,8 @@ paths:
       summary: Assigned task taker uploads permitted task evidence
       description: >
         Only the assigned task taker may upload, while ASSIGNED or
-        REVISION_REQUESTED with HELD_SIMULATED payment. Each valid upload moves
-        the task to EVIDENCE_SUBMITTED under the same hold. Duplicate or
+        REVISION_REQUESTED with FIRST_HALF_RELEASED payment. Each valid upload
+        moves the task to EVIDENCE_SUBMITTED while the second half stays held. Duplicate or
         ineligible submissions return 409 EVIDENCE_SUBMISSION_CONFLICT.
       requestBody:
         required: true
@@ -392,10 +415,12 @@ paths:
       summary: Employer approves evidence or requests revised evidence
       description: >
         The owning employer reviews the current evidenceId while the task is
-        EVIDENCE_SUBMITTED and payment is HELD_SIMULATED. A stale, repeated,
-        or ineligible review returns 409 EVIDENCE_REVIEW_CONFLICT.
-        REQUEST_REVISION requires a trimmed nonblank reason and preserves the
-        hold. APPROVE atomically records COMPLETED and RELEASED_SIMULATED.
+        EVIDENCE_SUBMITTED and payment is FIRST_HALF_RELEASED. A stale,
+        repeated, or ineligible review returns 409 EVIDENCE_REVIEW_CONFLICT.
+        REQUEST_REVISION requires a trimmed nonblank reason and keeps the
+        second half held. APPROVE atomically pays the held second half to the
+        taker and records COMPLETED and FULLY_RELEASED. A provider failure
+        changes nothing and returns 502 PAYMENT_PROVIDER_ERROR.
       requestBody:
         required: true
         content:
@@ -421,8 +446,10 @@ paths:
       summary: Employer cancels an eligible task before evidence submission
       description: >
         Preliminary policy: cancellation allowed in OPEN or ASSIGNED only.
-        A simulated hold is marked VOIDED_SIMULATED. Other policies require
-        a team decision before implementation.
+        Payment policy (ADR-003): a FIRST_HALF_RELEASED task refunds the held
+        second half to the employer and becomes REMAINDER_REFUNDED; the taker
+        keeps the released first half. Not implemented until its own story is
+        approved.
       responses:
         '200':
           description: Task cancelled
@@ -487,9 +514,9 @@ components:
     TaskStatus:
       type: string
       enum: [OPEN, ASSIGNED, EVIDENCE_SUBMITTED, REVISION_REQUESTED, COMPLETED, CANCELLED]
-    PaymentSimulationStatus:
+    PaymentStatus:
       type: string
-      enum: [NOT_HELD, HELD_SIMULATED, RELEASED_SIMULATED, VOIDED_SIMULATED]
+      enum: [NOT_FUNDED, FIRST_HALF_RELEASED, FULLY_RELEASED, REMAINDER_REFUNDED]
     RegisterRequest:
       type: object
       required: [email, password, role]
@@ -549,7 +576,7 @@ components:
         description: {type: string, minLength: 20, maxLength: 2000, pattern: '\S'}
         city: {type: string, pattern: '\S', example: Ankara}
         category: {$ref: '#/components/schemas/TaskCategory'}
-        proposedCompensation: {type: number, minimum: 0, description: 'Illustrative listing amount, not charged by platform'}
+        proposedCompensation: {type: number, minimum: 0, description: 'Task price in TRY; funded in full at payment (no real money with the SIMULATED provider)'}
         requiredEvidence: {type: string, maxLength: 1000, pattern: '\S', example: Four exterior photographs and visible-condition notes}
         permissionConfirmed: {type: boolean, const: true, description: Employer confirms owner/location permission must be secured}
         requestedBy: {type: [string, 'null'], format: date-time, description: Optional requested completion deadline}
@@ -557,13 +584,13 @@ components:
       allOf:
         - {$ref: '#/components/schemas/NewTask'}
         - type: object
-          required: [id, employerId, status, paymentSimulationStatus, createdAt]
+          required: [id, employerId, status, paymentStatus, createdAt]
           properties:
             id: {type: string, example: TASK-001}
             employerId: {type: string, example: USER-101}
             assignedWorkerId: {type: [string, 'null'], example: USER-202}
             status: {$ref: '#/components/schemas/TaskStatus'}
-            paymentSimulationStatus: {$ref: '#/components/schemas/PaymentSimulationStatus'}
+            paymentStatus: {$ref: '#/components/schemas/PaymentStatus'}
             createdAt: {type: string, format: date-time}
     TaskApplication:
       type: object
@@ -574,12 +601,35 @@ components:
         workerId: {type: string, example: USER-202}
         note: {type: [string, 'null']}
         submittedAt: {type: string, format: date-time}
-    PaymentSimulation:
+    TaskPayment:
       type: object
-      required: [taskId, status]
+      required: [taskId, status, provider, totalAmount, releasedToTaker, heldAmount, refundedToEmployer, disclaimer]
       properties:
         taskId: {type: string, example: TASK-001}
-        status: {$ref: '#/components/schemas/PaymentSimulationStatus'}
+        status: {$ref: '#/components/schemas/PaymentStatus'}
+        provider: {type: string, const: SIMULATED}
+        totalAmount: {type: number, minimum: 0, example: 150.01}
+        releasedToTaker: {type: number, minimum: 0, example: 75.0}
+        heldAmount: {type: number, minimum: 0, example: 75.01}
+        refundedToEmployer: {type: number, minimum: 0, example: 0}
+        disclaimer: {type: string, const: No real money is moved.}
+    PaymentStatusCounts:
+      type: object
+      required: [NOT_FUNDED, FIRST_HALF_RELEASED, FULLY_RELEASED, REMAINDER_REFUNDED]
+      properties:
+        NOT_FUNDED: {type: integer, minimum: 0}
+        FIRST_HALF_RELEASED: {type: integer, minimum: 0}
+        FULLY_RELEASED: {type: integer, minimum: 0}
+        REMAINDER_REFUNDED: {type: integer, minimum: 0}
+    EmployerPaymentStats:
+      type: object
+      required: [totalFunded, releasedToTakers, currentlyHeld, refundedToEmployer, tasksByPaymentStatus, disclaimer]
+      properties:
+        totalFunded: {type: number, minimum: 0, description: Sum of all charges for the employer's tasks}
+        releasedToTakers: {type: number, minimum: 0, description: Sum of all payouts to task takers}
+        currentlyHeld: {type: number, minimum: 0, description: Funded but not yet paid out or refunded}
+        refundedToEmployer: {type: number, minimum: 0}
+        tasksByPaymentStatus: {$ref: '#/components/schemas/PaymentStatusCounts'}
         disclaimer: {type: string, const: No real money is moved.}
     EvidenceSubmission:
       type: object
@@ -658,6 +708,11 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     Conflict:
       description: Domain conflict or invalid lifecycle transition
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    ProviderError:
+      description: Payment provider failed; no state was changed
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

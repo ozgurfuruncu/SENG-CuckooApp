@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PAYMENT_LABEL, STATUS_LABEL } from "@/mock/format";
-import type { PaymentSimulationStatus, TaskStatus } from "@/mock/types";
+import type { PaymentStatus, TaskStatus } from "@/mock/types";
 
 export const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
@@ -199,14 +199,13 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
   );
 }
 
-const payStyle: Record<PaymentSimulationStatus, string> = {
-  NOT_HELD: "border-border text-muted-foreground",
-  HELD_SIMULATED: "border-info/30 text-info",
-  RELEASED_SIMULATED: "border-success/30 text-success",
-  VOIDED_SIMULATED:
-    "border-border text-muted-foreground line-through decoration-1",
+const payStyle: Record<PaymentStatus, string> = {
+  NOT_FUNDED: "border-border text-muted-foreground",
+  FIRST_HALF_RELEASED: "border-info/30 text-info",
+  FULLY_RELEASED: "border-success/30 text-success",
+  REMAINDER_REFUNDED: "border-border text-muted-foreground",
 };
-export function PaymentBadge({ status }: { status: PaymentSimulationStatus }) {
+export function PaymentBadge({ status }: { status: PaymentStatus }) {
   return (
     <span
       className={cn(
@@ -214,7 +213,7 @@ export function PaymentBadge({ status }: { status: PaymentSimulationStatus }) {
         payStyle[status],
       )}
     >
-      Simüle ödeme · {PAYMENT_LABEL[status]}
+      Ödeme · {PAYMENT_LABEL[status]}
     </span>
   );
 }

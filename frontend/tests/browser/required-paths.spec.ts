@@ -128,19 +128,19 @@ test("shows empty applicants and preserves state on cancellation abort and dupli
   const history = page.getByLabel("Görev geçmişi").getByRole("listitem");
   const beforeCount = await history.count();
   const cancel = page.getByRole("button", { name: "Görevi iptal et" });
-  await expect(page.getByText("Simüle ödeme · Bekletiliyor")).toBeVisible();
+  await expect(page.getByText("Ödeme · Yarısı ödendi")).toBeVisible();
   await cancel.click();
   await expect(page.getByText("Bu görev iptal edilsin mi?")).toBeVisible();
   await page.getByRole("button", { name: "Vazgeç" }).click();
   await expect(cancel).toBeVisible();
   await expect(history).toHaveCount(beforeCount);
-  await expect(page.getByText("Simüle ödeme · Bekletiliyor")).toBeVisible();
+  await expect(page.getByText("Ödeme · Yarısı ödendi")).toBeVisible();
 
   await cancel.click();
   const confirm = page.getByRole("button", { name: "İptali onayla" });
   await confirm.click();
   await expect(
-    page.getByText("Simüle ödeme · Bekletme iptal edildi"),
+    page.getByText("Ödeme · Kalan yarı iade edildi"),
   ).toBeVisible();
   await expect(history).toHaveCount(beforeCount + 2);
   await page.getByRole("button", { name: "Yeniden iptal et" }).click();
