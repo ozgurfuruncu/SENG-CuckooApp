@@ -10,8 +10,14 @@ are outside the MVP. Ratings, full messaging and recommendations are deferred.
 
 Sprint 1 delivered the proposal, system boundary, roles/RACI, approved
 architecture, draft API contract, backlog and a tested application foundation.
-Sprint 2 adds a Turkish web demo with fictional data in the browser. The API
-serves the health slice. Business endpoints follow their reviewed stories.
+Sprint 2 added a Turkish web demo with fictional data in the browser.
+
+The Sprint 3 live mode connects both roles to FastAPI and PostgreSQL. The
+employer posts a task, selects an applicant and records a simulated hold. The
+assigned task taker submits private evidence and can resubmit after revision.
+Employer approval records completion and simulated release.
+[MVP definition](docs/specs/sprint-3-mvp.md) ·
+[Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-submission-and-evidence-tracking)
 
 ## Run
 
@@ -20,6 +26,23 @@ With Docker Desktop's Linux engine running, from the repository root:
 ```sh
 docker compose up --build --wait
 ```
+
+This default starts the API and PostgreSQL, but builds the web app in **mock
+mode** (`VITE_IDENTITY_API` defaults to `mock`). The browser then uses fictional
+in-memory data and the demo account picker, and does not call the API.
+
+To run the web app against the live API (live mode):
+
+```sh
+VITE_IDENTITY_API=live docker compose up --build --wait
+```
+
+In PowerShell: `$env:VITE_IDENTITY_API="live"; docker compose up --build --wait`.
+You can also set `VITE_IDENTITY_API=live` in the repository-root `.env`. Keep
+`--build` when switching modes, because the value is fixed when the frontend
+image is built. In live mode the demo account picker is hidden. Use two separate
+browser contexts for the employer and task-taker roles.
+[Live Compose setup](docs/development.md#run-the-live-sprint-3-checkpoint-in-compose)
 
 - Web: http://localhost:5173
 - Health: http://localhost:8000/api/v1/health
@@ -70,8 +93,9 @@ and publication records. Historical planning and preparation files are kept in
 
 ## Sprint 2 design prototype
 
-The demo at `http://localhost:5173` uses the Lovable UI. Switch demo accounts to
-try the employer and task-taker journeys in one session. The [Sprint 2 submission](docs/submissions/Cuckoo-Sprint-2-Submission.md)
+The demo at `http://localhost:5173` uses the Lovable UI. In the default mock
+mode, switch demo accounts to try the employer and task-taker journeys in one
+session. The [Sprint 2 submission](docs/submissions/Cuckoo-Sprint-2-Submission.md)
 links the SRS, refined backlog, quality specification, flows, architecture,
 and review record. See the [frontend
 integration record](docs/sprint-2-lovable-integration.md) for native setup and

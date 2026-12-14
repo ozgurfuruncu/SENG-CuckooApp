@@ -1,12 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, CheckCircle2, RotateCcw, Send } from "lucide-react";
 import { useState } from "react";
+import { LIVE_IDENTITY } from "@/api/live";
 import * as api from "@/mock/api";
 import { formatMoney } from "@/mock/format";
 import { MAX_PHOTO_BYTES, formatMiB, typeLabel } from "@/mock/photo-fixtures";
 import { SAMPLE_PHOTOS, photoByRef } from "@/mock/photos";
 import { useDemo } from "@/mock/store";
 import { Feedback, useFeedback } from "./form-feedback";
+import { LiveEvidenceReview, LiveSubmitEvidence, LiveTaskCompleted } from "./live-evidence-screens";
 import { AppShell, PageHeader, backLinkClass } from "./shell";
 import {
   EvidenceBlock,
@@ -40,7 +42,11 @@ export function EvidenceReview({ taskId }: { taskId: string }) {
           </Link>
         }
       />
-      <ReviewContent key={taskId} taskId={taskId} />
+      {LIVE_IDENTITY ? (
+        <LiveEvidenceReview key={taskId} taskId={taskId} />
+      ) : (
+        <ReviewContent key={taskId} taskId={taskId} />
+      )}
     </AppShell>
   );
 }
@@ -220,7 +226,11 @@ export function SubmitEvidence({ taskId }: { taskId: string }) {
           </Link>
         }
       />
-      <SubmitContent key={taskId} taskId={taskId} />
+      {LIVE_IDENTITY ? (
+        <LiveSubmitEvidence key={taskId} taskId={taskId} />
+      ) : (
+        <SubmitContent key={taskId} taskId={taskId} />
+      )}
     </AppShell>
   );
 }
@@ -367,12 +377,24 @@ function SubmitContent({ taskId }: { taskId: string }) {
 }
 
 export function TaskCompleted({ taskId }: { taskId: string }) {
+  return (
+    <AppShell role="EMPLOYER" title="Görev tamamlandı">
+      <PageHeader title="Görev tamamlandı" />
+      {LIVE_IDENTITY ? (
+        <LiveTaskCompleted key={taskId} taskId={taskId} />
+      ) : (
+        <DemoTaskCompleted taskId={taskId} />
+      )}
+    </AppShell>
+  );
+}
+
+function DemoTaskCompleted({ taskId }: { taskId: string }) {
   const { state, actor } = useDemo();
   const result = api.getTask(state, taskId, actor?.id);
   const history = api.getTaskHistory(state, actor?.id ?? null, taskId);
   return (
-    <AppShell role="EMPLOYER" title="Görev tamamlandı">
-      <PageHeader title="Görev tamamlandı" />
+    <>
       {!result.ok ? (
         <TaskNotFound />
       ) : !history.ok ? (
@@ -405,6 +427,6 @@ export function TaskCompleted({ taskId }: { taskId: string }) {
           <HistoryList events={history.data} state={state} />
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

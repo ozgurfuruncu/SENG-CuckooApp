@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { ApiError, Result } from "@/mock/types";
+import type { ApiError } from "@/mock/types";
 import { Notice } from "./ui";
 
 export function useFeedback() {
   const [error, setError] = useState<ApiError | null>(null);
   const [success, setSuccess] = useState("");
-  function accept<T>(result: Result<T>, message = "") {
+  function accept(result: { ok: true } | { ok: false; error: ApiError }, message = "") {
     setError(result.ok ? null : result.error);
     setSuccess(result.ok ? message : "");
     return result.ok;

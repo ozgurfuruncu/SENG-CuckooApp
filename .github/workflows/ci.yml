@@ -1,9 +1,9 @@
 name: CI
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, sprint-3]
   push:
-    branches: [main, develop, 'feature/**', 'release/**']
+    branches: [main, develop, sprint-3, 'feature/**', 'release/**']
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,63 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.lock
       - run: pip install --require-hashes -r requirements.lock
-      - run: python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=50
+      - name: Start API with a separate acceptance database
+        env:
+          DATABASE_URL: postgresql+psycopg://cuckoo:cuckoo-test-only@localhost:5432/cuckoo_acceptance
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          from sqlalchemy.engine import make_url
+
+          admin = make_url(os.environ["BOOTSTRAP_TEST_DATABASE_URL"])
+          with psycopg.connect(
+              host=admin.host, port=admin.port, dbname=admin.database,
+              user=admin.username, password=admin.password, autocommit=True,
+          ) as connection:
+              connection.execute("CREATE DATABASE cuckoo_acceptance")
+          PY
+          python -m alembic upgrade head
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > acceptance-api.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat acceptance-api.log
+          exit 1
+      - name: Run backend tests with coverage
+        env:
+          CUCKOO_MVP_API_URL: http://127.0.0.1:8000/api/v1/
+        run: |
+          python -m pytest \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-report=html:htmlcov \
+            --cov-fail-under=50 \
+            --junitxml=test-results.xml
+
+      - name: Verify backend unit-only coverage
+        run: |
+          python -m pytest tests/unit \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml:unit-coverage.xml \
+            --cov-fail-under=50 \
+            --junitxml=unit-test-results.xml
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/coverage.xml
+            backend/htmlcov/
+            backend/test-results.xml
+            backend/unit-coverage.xml
+            backend/unit-test-results.xml
+            backend/acceptance-api.log
   backend-status:
     # Preserve the existing required-check name; run the backend suite only once.
     name: Stack A backend
@@ -81,7 +137,8 @@ jobs:
       - run: npm run build
   compose:
     name: Stack A Compose smoke
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supplies Chromium for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     env:
       BOOTSTRAP_COMPOSE_PROJECT: cuckoo-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -90,3 +147,30 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/compose_smoke.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the browser acceptance runner
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify the full Sprint 3 journey in a live browser
+        env:
+          VITE_IDENTITY_API: live
+          CUCKOO_WEB_URL: http://127.0.0.1:5173
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: sprint3-browser-results.xml
+        run: |
+          project="cuckoo-acceptance-${{ github.run_id }}-${{ github.run_attempt }}"
+          trap 'docker compose -p "$project" down --volumes' EXIT
+          docker compose -p "$project" up -d --build --wait
+          (cd frontend && npx playwright test --config playwright.acceptance.config.ts --reporter=line,junit)
+      - name: Upload the live browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint3-browser-report
+          path: frontend/sprint3-browser-results.xml
+          if-no-files-found: ignore
