@@ -12,14 +12,12 @@ Sprint 1 delivered the proposal, system boundary, roles/RACI, approved
 architecture, draft API contract, backlog and a tested application foundation.
 Sprint 2 added a Turkish web demo with fictional data in the browser.
 
-Sprint 3 is in progress. The FastAPI/PostgreSQL API now serves US-01–07:
-signup and sign-in, self-declared profile edits, task posting and discovery,
-applications, single-worker assignment and the simulated payment hold. The web
-app can use these operations in live mode. Private evidence, revision review
-and simulated completion (US-08–10, US-13) are not in `develop` yet. Their
-backend is under review in [PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53),
-and the browser evidence flow will follow once that backend is merged.
-[Sprint 3 plan](docs/sprint-3-plan.md) · [MVP definition](docs/specs/sprint-3-mvp.md)
+The Sprint 3 live mode connects both roles to FastAPI and PostgreSQL. The
+employer posts a task, selects an applicant and records a simulated hold. The
+assigned task taker submits private evidence and can resubmit after revision.
+Employer approval records completion and simulated release.
+[MVP definition](docs/specs/sprint-3-mvp.md) ·
+[Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-submission-and-evidence-tracking)
 
 ## Run
 

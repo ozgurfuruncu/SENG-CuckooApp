@@ -206,9 +206,8 @@ at closeout.
 - Working MVP URL when applicable, with Compose startup and demo instructions for
   reproducing the assessed version. [Development guide](development.md)
 
-Use `sprint-3`, based on `docs/sprint-3-handoff` at `08b6437`, as the shared
-sprint branch and cut issue-linked feature branches for implementation.
-Keep kickoff publication on `sprint-3`. At submission, follow the protected
-integration process and use a
-distinct assessed tag, provisionally `sprint-3-mvp`, once the team confirms the
-required naming. [Branch process](branch-process.md) · [Publication guidance](release/README.md)
+Kickoff was published on the former `sprint-3` branch. Integrate Sprint 3
+changes through reviewed PRs into `develop`, then promote the verified
+candidate to protected `main`. Publish the annotated `sprint-3` tag on the
+reviewed promotion commit after its checks pass.
+[Branch process](branch-process.md) · [Publication guidance](release/README.md)

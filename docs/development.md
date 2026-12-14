@@ -115,8 +115,23 @@ profile fields, tasks, applications and simulated hold state. Revision
 
 Set `VITE_IDENTITY_API=live` in the repository-root `.env` or shell, then run
 `docker compose up --build --wait`. The browser uses `/api/v1` through the
-frontend container's internal proxy. The live checkpoint supports signup and
-sign-in, profile edits, task posting and discovery, applications, assignment,
-and simulated hold. Use two separate browser contexts for the two roles.
+frontend container's internal proxy. Use separate employer and task-taker
+browser contexts to exercise signup, tasks, assignment, simulated hold,
+private evidence, revision, resubmission and approval.
 For evidence upload and review, use the
 [approved backend contract and client handoff](specs/sprint-3-technical-confirmations.md#approved-evidence-behavior-and-frontend-handoff).
+
+To verify the complete journey, start an isolated live-mode Compose project
+and set `CUCKOO_WEB_URL` to its web URL, for example `http://127.0.0.1:5173`.
+From `frontend`, install the pinned dependencies and Chromium, then run:
+
+```sh
+npm ci
+npx playwright install chromium
+npx playwright test --config playwright.acceptance.config.ts
+```
+
+The test creates disposable employer, assigned task taker and unrelated
+accounts and uploads a synthetic image. It checks denied evidence reads, the
+reviewer's image display, revision readback and persisted completion. The
+Compose CI job publishes its JUnit output as `sprint3-browser-report`.

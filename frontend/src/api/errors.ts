@@ -50,6 +50,12 @@ export function toUiError(failure: ClientFailure): ApiError {
       return { code: "NOT_FOUND", message: "Başvuru bulunamadı." };
     case "TASK_NOT_FOUND":
       return { code: "NOT_FOUND", message: "Görev bulunamadı." };
+    case "EVIDENCE_SUBMISSION_CONFLICT":
+      return { code: "CONFLICT", message: "Görevin mevcut durumunda kanıt gönderilemez." };
+    case "EVIDENCE_REVIEW_CONFLICT":
+      return { code: "CONFLICT", message: "Kanıt veya görev durumu değişti. Güncel gönderimi kontrol edin." };
+    case "EVIDENCE_PHOTO_NOT_FOUND":
+      return { code: "NOT_FOUND", message: "Kanıt fotoğrafı bulunamadı." };
     default:
       return { code: "UNAVAILABLE", message: MESSAGES.unexpected };
   }

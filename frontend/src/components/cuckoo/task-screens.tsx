@@ -9,6 +9,7 @@ import * as api from "@/mock/api";
 import { useDemo } from "@/mock/store";
 import type { Role } from "@/mock/types";
 import { Feedback, useFeedback } from "./form-feedback";
+import { LiveEvidenceViewer } from "./live-evidence-screens";
 import { AppShell, PageHeader, backLinkClass } from "./shell";
 import {
   EvidenceBlock,
@@ -146,13 +147,77 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
           {task.assignedWorkerId && role === "EMPLOYER" && task.employerId === actor?.id && (
             <Notice title="Göreve atanan kişi">{task.assignedWorkerId}</Notice>
           )}
-          {role === "TASK_TAKER" && task.assignedWorkerId === actor?.id && (
+          {role === "TASK_TAKER" && actor && task.assignedWorkerId === actor.id && (
             <Notice title="Görev size atandı">Gerçek para transferi yapılmaz.</Notice>
           )}
+          {actor && !query.pending && <LiveEvidenceActions task={task} role={role} actorId={actor.id} />}
           <Button variant="outline" onClick={query.refresh}>Yenile</Button>
         </div>
       )}
     </WorkflowResult>
+  );
+}
+
+function LiveEvidenceActions({ task, role, actorId }: { task: LiveTask; role: Role; actorId: string }) {
+  const taskId = task.id;
+  const held = task.paymentSimulationStatus === "HELD_SIMULATED";
+  if (role === "EMPLOYER" && task.employerId === actorId) {
+    if (task.status === "ASSIGNED" && held) return <Notice title="Kanıt bekleniyor" />;
+    if (task.status === "EVIDENCE_SUBMITTED" && held) {
+      return (
+        <Button asChild>
+          <Link to="/employer/tasks/$taskId/review" params={{ taskId }}>
+            <Check /> Kanıtları incele
+          </Link>
+        </Button>
+      );
+    }
+    if (task.status === "REVISION_REQUESTED") {
+      return (
+        <Notice
+          title="Düzeltilmiş kanıt bekleniyor"
+          action={
+            <Button asChild variant="outline">
+              <Link to="/employer/tasks/$taskId/review" params={{ taskId }}>Gönderilen kanıtları gör</Link>
+            </Button>
+          }
+        />
+      );
+    }
+    if (task.status === "COMPLETED") {
+      return (
+        <Button asChild variant="outline">
+          <Link to="/employer/tasks/$taskId/completed" params={{ taskId }}>Tamamlanan görevi gör</Link>
+        </Button>
+      );
+    }
+  }
+  if (role !== "TASK_TAKER" || task.assignedWorkerId !== actorId) return null;
+
+  return (
+    <>
+      {task.status === "ASSIGNED" && !held && (
+        <Notice tone="warning" title="Simüle ödeme kaydı bekleniyor">
+          İşveren simüle ödemeyi bekletmeye aldığında kanıt gönderebilirsiniz.
+        </Notice>
+      )}
+      {held && (task.status === "ASSIGNED" || task.status === "REVISION_REQUESTED") && (
+        <Button asChild>
+          <Link to="/taker/tasks/$taskId/evidence" params={{ taskId }}>
+            <Send /> {task.status === "REVISION_REQUESTED" ? "Kanıtı düzelt" : "Kanıt gönder"}
+          </Link>
+        </Button>
+      )}
+      {task.status === "EVIDENCE_SUBMITTED" && (
+        <Notice title="İnceleme bekleniyor">Kanıtınız işverenin incelemesine gönderildi.</Notice>
+      )}
+      {task.status === "COMPLETED" && task.paymentSimulationStatus === "RELEASED_SIMULATED" && (
+        <Notice tone="success" title="Görev tamamlandı">Simüle ödeme serbest bırakıldı.</Notice>
+      )}
+      {["EVIDENCE_SUBMITTED", "REVISION_REQUESTED", "COMPLETED"].includes(task.status) && (
+        <LiveEvidenceViewer key={task.status} taskId={taskId} />
+      )}
+    </>
   );
 }
 

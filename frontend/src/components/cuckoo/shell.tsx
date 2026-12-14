@@ -81,7 +81,7 @@ export function DemoBar() {
     <div className="border-b border-warning/30 bg-warning-soft text-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
         <span className="rounded-md bg-warning px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
-          Demo
+          {LIVE_IDENTITY ? "Canlı API" : "Demo"}
         </span>
         {/* Live identity mode: the API session decides the actor, so mock account switching is off. */}
         {!LIVE_IDENTITY && (
@@ -124,9 +124,11 @@ export function DemoBar() {
             <RotateCcw /> Demoyu sıfırla
           </Button>
         )}
-        <span className="ml-auto text-xs font-semibold text-warning">
-          Sprint 2 prototipi · Örnek veriler
-        </span>
+        {!LIVE_IDENTITY && (
+          <span className="ml-auto text-xs font-semibold text-warning">
+            Sprint 2 prototipi · Örnek veriler
+          </span>
+        )}
       </div>
     </div>
   );
