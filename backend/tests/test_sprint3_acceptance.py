@@ -202,15 +202,15 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     persisted = check_response(api.get(path, headers=employer_auth), 200, "Task")
     assert persisted["assignedWorkerId"] == winner["id"] and persisted["status"] == "ASSIGNED"
 
-    # US-07/08/13: one simulated hold, no partial evidence for a bad upload, and private metadata.
+    # ADR-003/US-08/13: one funding (no real money), no partial evidence for a bad upload, and private metadata.
     evidence_path = f"{path}/evidence"
     review_path = f"{path}/review"
     premature = {"decision": "APPROVE", "evidenceId": uuid4().hex}
     check_problem(api.post(review_path, json=premature, headers=employer_auth), 409)
     check_problem(upload_photo(api, evidence_path, winner_auth, "Front exterior condition recorded."), 409)
-    hold_path = f"{path}/payment-simulation/hold"
-    held = check_response(api.post(hold_path, headers=employer_auth), 200, "PaymentSimulation")
-    assert held["taskId"] == task["id"] and held["status"] == "HELD_SIMULATED"
+    hold_path = f"{path}/payment"
+    held = check_response(api.post(hold_path, headers=employer_auth), 200, "TaskPayment")
+    assert held["taskId"] == task["id"] and held["status"] == "FIRST_HALF_RELEASED"
     check_problem(api.post(hold_path, headers=employer_auth), 409)
     check_problem(upload_photo(api, evidence_path, winner_auth, "short"), 400)
     empty_evidence = api.get(evidence_path, headers=employer_auth)
@@ -241,7 +241,7 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     revised = check_response(api.post(review_path, json={
         "decision": "REQUEST_REVISION", "evidenceId": first_evidence["id"], "note": reason,
     }, headers=employer_auth), 200, "Task")
-    assert revised["status"] == "REVISION_REQUESTED" and revised["paymentSimulationStatus"] == "HELD_SIMULATED"
+    assert revised["status"] == "REVISION_REQUESTED" and revised["paymentStatus"] == "FIRST_HALF_RELEASED"
     readback = api.get(evidence_path, headers=winner_auth)
     assert readback.status_code == 200
     assert readback.json()[0]["revisionReason"] == reason
@@ -257,4 +257,4 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     check_problem(api.post(review_path, json=approval, headers=employer_auth), 409)
     persisted = check_response(api.get(path, headers=employer_auth), 200, "Task")
     for result in (completed, persisted):
-        assert result["status"] == "COMPLETED" and result["paymentSimulationStatus"] == "RELEASED_SIMULATED"
+        assert result["status"] == "COMPLETED" and result["paymentStatus"] == "FULLY_RELEASED"

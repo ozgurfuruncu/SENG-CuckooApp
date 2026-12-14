@@ -21,7 +21,8 @@ from .foundation.database import create_database_engine
 from .foundation.problems import Problem, ProblemBody, problem_response
 from .identity.routes import router as identity_router
 from .identity.security import create_signing_key
-from .simulated_payment.routes import router as simulated_payment_router
+from .payments.provider import PaymentProvider, SimulatedPaymentProvider
+from .payments.routes import router as payments_router
 from .tasks.routes import router as tasks_router
 
 
@@ -37,7 +38,7 @@ class HealthUnavailable(BaseModel):
     database: Literal["down"]
 
 
-def create_app(database_engine: Engine | None = None) -> FastAPI:
+def create_app(database_engine: Engine | None = None, payment_provider: PaymentProvider | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_application: FastAPI):
         api.state.signing_key = create_signing_key()
@@ -58,7 +59,9 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
                 finally:
                     engine.dispose()
 
-    api = FastAPI(title="Cuckoo API", version="0.2.1-draft")
+    api = FastAPI(title="Cuckoo API", version="0.3.0-draft")
+    # ADR-003: replace with a real provider adapter here; the MVP moves no money.
+    api.state.payment_provider = payment_provider if payment_provider is not None else SimulatedPaymentProvider()
     api.add_exception_handler(Problem, problem_response)
 
     @api.exception_handler(RequestValidationError)
@@ -90,7 +93,7 @@ def create_app(database_engine: Engine | None = None) -> FastAPI:
     api.include_router(identity_router)
     api.include_router(tasks_router)
     api.include_router(applications_router)
-    api.include_router(simulated_payment_router)
+    api.include_router(payments_router)
     api.include_router(evidence_router)
     api.include_router(evidence_review_router)
     generate_openapi = api.openapi

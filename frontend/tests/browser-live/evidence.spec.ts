@@ -26,7 +26,7 @@ function fixture(assignedWorkerId = "USER-202") {
     permissionConfirmed: true,
     requestedBy: null,
     status: "ASSIGNED",
-    paymentSimulationStatus: "NOT_HELD",
+    paymentStatus: "NOT_FUNDED",
     createdAt: "2026-12-13T00:00:00Z",
   };
   const submissions: ReturnType<typeof submission>[] = [];
@@ -64,10 +64,10 @@ async function stubTaskApi(page: Page, role: FakeRole, state: ReturnType<typeof 
     expect(request.headers()["authorization"]).toBe("Bearer jwt-live");
     if (pathname === "/api/v1/tasks") return route.fulfill({ json: participant ? [state.task] : [] });
     if (pathname === API_PATH) return participant ? route.fulfill({ json: state.task }) : forbid(route);
-    if (pathname === `${API_PATH}/payment-simulation/hold`) {
+    if (pathname === `${API_PATH}/payment`) {
       expect(employer && request.method() === "POST").toBe(true);
-      state.task.paymentSimulationStatus = "HELD_SIMULATED";
-      return route.fulfill({ json: { taskId: TASK_ID, status: "HELD_SIMULATED" } });
+      state.task.paymentStatus = "FIRST_HALF_RELEASED";
+      return route.fulfill({ json: { taskId: TASK_ID, status: "FIRST_HALF_RELEASED", provider: "SIMULATED", totalAmount: 0, releasedToTaker: 0, heldAmount: 0, refundedToEmployer: 0 } });
     }
 
     state.privateRequests += 1;
@@ -78,7 +78,7 @@ async function stubTaskApi(page: Page, role: FakeRole, state: ReturnType<typeof 
     if (pathname === `${API_PATH}/evidence`) {
       expect(employer).toBe(false);
       expect(request.method()).toBe("POST");
-      expect(state.task.paymentSimulationStatus).toBe("HELD_SIMULATED");
+      expect(state.task.paymentStatus).toBe("FIRST_HALF_RELEASED");
       expect(["ASSIGNED", "REVISION_REQUESTED"]).toContain(state.task.status);
       const contentType = request.headers()["content-type"];
       expect(contentType).toMatch(/^multipart\/form-data; boundary=/u);
@@ -110,7 +110,7 @@ async function stubTaskApi(page: Page, role: FakeRole, state: ReturnType<typeof 
       } else {
         expect(request.postDataJSON()).toMatchObject({ evidenceId: latest.id, decision: "APPROVE" });
         state.task.status = "COMPLETED";
-        state.task.paymentSimulationStatus = "RELEASED_SIMULATED";
+        state.task.paymentStatus = "FULLY_RELEASED";
       }
       return route.fulfill({ json: state.task });
     }
@@ -141,9 +141,9 @@ test("both live roles complete the authenticated evidence and revision journey",
   await employer.getByRole("link", { name: TITLE, exact: false }).click();
   await taker.getByRole("link", { name: TITLE, exact: false }).click();
 
-  await expect(taker.getByText("Simüle ödeme kaydı bekleniyor")).toBeVisible();
+  await expect(taker.getByText("İşverenin ödemesi bekleniyor")).toBeVisible();
   await expect(taker.getByRole("link", { name: "Kanıt gönder" })).toHaveCount(0);
-  await employer.getByRole("button", { name: "Bekletmeyi kaydet" }).click();
+  await employer.getByRole("button", { name: "Ödemeyi yap" }).click();
   await expect(employer.getByText("Kanıt bekleniyor")).toBeVisible();
   await taker.getByRole("button", { name: "Yenile" }).click();
   await taker.getByRole("link", { name: "Kanıt gönder" }).click();
@@ -174,14 +174,14 @@ test("both live roles complete the authenticated evidence and revision journey",
   await expect(employer).toHaveURL(new RegExp(`${EMPLOYER_PATH}/completed$`, "u"));
   await expect(employer.getByRole("heading", { name: "Görev tamamlandı" }).first()).toBeVisible();
   await taker.getByRole("button", { name: "Yenile" }).click();
-  await expect(taker.getByText("Simüle ödeme serbest bırakıldı.", { exact: true })).toBeVisible();
+  await expect(taker.getByText("Kalan yarı da size ödendi.", { exact: true })).toBeVisible();
   expect(state.photoReads).toBeGreaterThan(0);
 });
 
 test("a stale review refreshes evidence and preserves the entered reason", async ({ page }) => {
   const state = fixture();
   state.task.status = "EVIDENCE_SUBMITTED";
-  state.task.paymentSimulationStatus = "HELD_SIMULATED";
+  state.task.paymentStatus = "FIRST_HALF_RELEASED";
   state.submissions.push(submission(1, NOTE));
   await stubTaskApi(page, "EMPLOYER", state);
   let attempts = 0;
@@ -211,7 +211,7 @@ test("a stale review refreshes evidence and preserves the entered reason", async
 test("an unassigned task taker cannot open the upload page or request private evidence", async ({ page }) => {
   const state = fixture("USER-303");
   state.task.status = "EVIDENCE_SUBMITTED";
-  state.task.paymentSimulationStatus = "HELD_SIMULATED";
+  state.task.paymentStatus = "FIRST_HALF_RELEASED";
   state.submissions.push(submission(1, NOTE));
   await stubTaskApi(page, "TASK_TAKER", state);
   await signInLive(page);

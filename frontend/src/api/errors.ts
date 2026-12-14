@@ -44,8 +44,10 @@ export function toUiError(failure: ClientFailure): ApiError {
       return { code: "CONFLICT", message: "Bu göreve zaten başvurdunuz." };
     case "TASK_NOT_OPEN":
       return { code: "CONFLICT", message: "Bu görev artık yeni işleme açık değil." };
-    case "PAYMENT_HOLD_CONFLICT":
-      return { code: "CONFLICT", message: "Simüle bekletme görevin mevcut durumunda kaydedilemez." };
+    case "PAYMENT_FUNDING_CONFLICT":
+      return { code: "CONFLICT", message: "Ödeme görevin mevcut durumunda yapılamaz." };
+    case "PAYMENT_PROVIDER_ERROR":
+      return { code: "UNAVAILABLE", message: "Ödeme sağlayıcısı işlemi tamamlayamadı; hiçbir değişiklik yapılmadı. Tekrar deneyin." };
     case "APPLICATION_NOT_FOUND":
       return { code: "NOT_FOUND", message: "Başvuru bulunamadı." };
     case "TASK_NOT_FOUND":

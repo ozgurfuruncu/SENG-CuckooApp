@@ -31,7 +31,7 @@ const task = {
   permissionConfirmed: true,
   createdAt: "2026-12-14T09:00:00Z",
   status: "REVISION_REQUESTED",
-  paymentSimulationStatus: "HELD_SIMULATED",
+  paymentStatus: "FIRST_HALF_RELEASED",
 };
 
 function fakeWorkflow(responses: Response[], signedIn = true) {
@@ -122,7 +122,7 @@ test("evidence photo rejects unexpected success content and preserves the JSON p
 });
 
 test("evidence review sends the displayed ID and reason, and returns the updated task", async () => {
-  const completed = { ...task, status: "COMPLETED", paymentSimulationStatus: "RELEASED_SIMULATED" };
+  const completed = { ...task, status: "COMPLETED", paymentStatus: "FULLY_RELEASED" };
   const { calls, workflow } = fakeWorkflow([Response.json(task), Response.json(completed)]);
   const revision = { decision: "REQUEST_REVISION", evidenceId: submission.id, note: "Show the rear." } as const;
   const approval = { decision: "APPROVE", evidenceId: "submission/2" } as const;
@@ -168,4 +168,31 @@ test("evidence access without a stored session avoids the network", async () => 
   assert.ok(!result.ok);
   assert.equal(toUiError(result.failure).code, "UNAUTHORIZED");
   assert.deepEqual(calls, []);
+});
+
+test("funding posts to the payment endpoint and validates the milestone payment shape", async () => {
+  const payment = {
+    taskId: task.id, status: "FIRST_HALF_RELEASED", provider: "SIMULATED",
+    totalAmount: 250, releasedToTaker: 125, heldAmount: 125, refundedToEmployer: 0,
+    disclaimer: "No real money is moved.",
+  };
+  const { calls, workflow } = fakeWorkflow([Response.json(payment), Response.json({ ...payment, status: "HELD_SIMULATED" })]);
+  assert.deepEqual(await workflow.fund(task.id), { ok: true, data: payment });
+  assert.equal(calls[0].url, `${baseUrl}/tasks/task%2F1/payment`);
+  assert.equal(calls[0].init?.method, "POST");
+  assert.equal((await workflow.fund(task.id)).ok, false);
+});
+
+test("payment stats are read for the signed-in employer and provider failures get Turkish copy", async () => {
+  const stats = {
+    totalFunded: 151, releasedToTakers: 125.5, currentlyHeld: 25.5, refundedToEmployer: 0,
+    tasksByPaymentStatus: { NOT_FUNDED: 1, FIRST_HALF_RELEASED: 1, FULLY_RELEASED: 1, REMAINDER_REFUNDED: 0 },
+    disclaimer: "No real money is moved.",
+  };
+  const { calls, workflow } = fakeWorkflow([Response.json(stats), problem(502, "PAYMENT_PROVIDER_ERROR")]);
+  assert.deepEqual(await workflow.paymentStats(), { ok: true, data: stats });
+  assert.equal(calls[0].url, `${baseUrl}/me/payment-stats`);
+  const failed = await workflow.fund(task.id);
+  assert.equal(failed.ok, false);
+  if (!failed.ok) assert.match(toUiError(failed.failure).message, /Ödeme sağlayıcısı/u);
 });

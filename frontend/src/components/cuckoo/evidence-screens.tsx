@@ -131,7 +131,7 @@ function ReviewContent({ taskId }: { taskId: string }) {
               örnek tutar
             </span>
           </p>
-          <PaymentBadge status={task.paymentSimulationStatus} />
+          <PaymentBadge status={task.paymentStatus} />
           <p className="text-xs text-muted-foreground">
             Gerçek para transferi yapılmaz.
           </p>
@@ -148,15 +148,15 @@ function ReviewContent({ taskId }: { taskId: string }) {
           )}
           {owner &&
             task.status === "EVIDENCE_SUBMITTED" &&
-            task.paymentSimulationStatus !== "HELD_SIMULATED" && (
-              <Notice tone="warning" title="Simüle ödeme bekletmesi etkin değil">
-                Düzeltme istemek veya onaylamak için simüle ödeme bekletmesi
-                etkin olmalı.
+            task.paymentStatus !== "FIRST_HALF_RELEASED" && (
+              <Notice tone="warning" title="Ödeme yapılmadı">
+                Düzeltme istemek veya onaylamak için önce görevin ödemesi
+                yapılmalı.
               </Notice>
             )}
           {owner &&
             task.status === "EVIDENCE_SUBMITTED" &&
-            task.paymentSimulationStatus === "HELD_SIMULATED" && (
+            task.paymentStatus === "FIRST_HALF_RELEASED" && (
               <>
                 <Field
                   id="review-note"
@@ -274,10 +274,10 @@ function SubmitContent({ taskId }: { taskId: string }) {
     >
       <h2 className="text-lg font-bold">{task.title}</h2>
       <Feedback {...feedback} />
-      {task.paymentSimulationStatus !== "HELD_SIMULATED" && (
-        <Notice tone="warning" title="Simüle ödeme bekletmesi bekleniyor">
-          İşveren simüle ödemeyi bekletmeye aldığında kanıt gönderebilirsiniz.
-          Gerçek para transferi yapılmaz.
+      {task.paymentStatus !== "FIRST_HALF_RELEASED" && (
+        <Notice tone="warning" title="İşverenin ödemesi bekleniyor">
+          İşveren ödemeyi yaptığında tutarın yarısı size aktarılır ve kanıt
+          gönderebilirsiniz. Gerçek para transferi yapılmaz.
         </Notice>
       )}
       {task.status === "REVISION_REQUESTED" && (
@@ -409,9 +409,9 @@ function DemoTaskCompleted({ taskId }: { taskId: string }) {
             </span>
             <h2 className="text-3xl font-extrabold">Görev tamamlandı</h2>
             <p className="text-muted-foreground">{result.data.title}</p>
-            <PaymentBadge status={result.data.paymentSimulationStatus} />
+            <PaymentBadge status={result.data.paymentStatus} />
             <p className="text-sm text-muted-foreground">
-              Kanıt onaylandı ve simüle ödeme serbest bırakıldı.
+              Kanıt onaylandı ve kalan yarı da görev alana ödendi.
               <br />
               Gerçek para transferi yapılmaz.
             </p>

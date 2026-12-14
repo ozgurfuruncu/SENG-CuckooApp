@@ -3,6 +3,7 @@ import type {
   Application,
   ApiError,
   DemoState,
+  PaymentStatus,
   Evidence,
   HistoryEvent,
   Result,
@@ -240,7 +241,7 @@ export function createTask(
       ? new Date(input.requestedBy).toISOString()
       : null,
     status: "OPEN",
-    paymentSimulationStatus: "NOT_HELD",
+    paymentStatus: "NOT_FUNDED",
     assignedTaskTakerId: null,
     lastReviewNote: null,
     createdAt: now(),
@@ -392,7 +393,7 @@ export function assignTask(
 }
 
 // ---------- US-07 ----------
-export function simulatePaymentHold(
+export function fundTaskPayment(
   s: DemoState,
   actorId: string,
   taskId: string,
@@ -402,22 +403,22 @@ export function simulatePaymentHold(
   if (t.ownerId !== actorId)
     return fail(
       "FORBIDDEN",
-      "Simüle ödemeyi yalnızca görev sahibi bekletmeye alabilir.",
+      "Ödemeyi yalnızca görev sahibi yapabilir.",
     );
   if (t.status !== "ASSIGNED")
     return fail(
       "CONFLICT",
-      "Simüle ödemeyi bekletmeden önce göreve birini atayın.",
+      "Ödemeden önce göreve birini atayın.",
     );
-  if (t.paymentSimulationStatus !== "NOT_HELD")
-    return fail("CONFLICT", "Bu görevin simüle ödemesi zaten bekletiliyor.");
-  let s2 = patchTask(s, taskId, { paymentSimulationStatus: "HELD_SIMULATED" });
+  if (t.paymentStatus !== "NOT_FUNDED")
+    return fail("CONFLICT", "Bu görevin ödemesi zaten yapıldı.");
+  let s2 = patchTask(s, taskId, { paymentStatus: "FIRST_HALF_RELEASED" });
   s2 = addHistory(
     s2,
     taskId,
     actorId,
-    "PAYMENT_HELD",
-    "Simüle ödeme bekletmeye alındı",
+    "PAYMENT_FUNDED",
+    "Tutarın tamamı ödendi; yarısı görev alana aktarıldı",
   );
   return ok(s2, s2.tasks.find((x) => x.id === taskId) ?? t);
 }
@@ -441,10 +442,10 @@ export function submitTaskEvidence(
       "CONFLICT",
       "Bu aşamada yeni kanıt gönderilemez. Önceki gönderim inceleme bekliyor olabilir.",
     );
-  if (t.paymentSimulationStatus !== "HELD_SIMULATED")
+  if (t.paymentStatus !== "FIRST_HALF_RELEASED")
     return fail(
-      "HOLD_REQUIRED",
-      "İşveren simüle ödemeyi henüz bekletmeye almadı. Daha sonra tekrar kontrol edin.",
+      "PAYMENT_REQUIRED",
+      "İşveren ödemeyi henüz yapmadı. Daha sonra tekrar kontrol edin.",
     );
   const fields: Record<string, string> = {};
   const photoError = validatePhotoSelection(input.photoRefs);
@@ -523,12 +524,12 @@ export function reviewTaskEvidence(
     return fail("VALIDATION_ERROR", fixFields, {
       note: "İnceleme notu en fazla 500 karakter olmalı.",
     });
-  if (t.paymentSimulationStatus !== "HELD_SIMULATED")
+  if (t.paymentStatus !== "FIRST_HALF_RELEASED")
     return fail(
-      "HOLD_REQUIRED",
+      "PAYMENT_REQUIRED",
       input.decision === "APPROVE"
-        ? "Onaydan önce simüle ödemeyi bekletmeye alın."
-        : "Düzeltme istemek için simüle ödeme bekletmesi etkin olmalı.",
+        ? "Onaydan önce görevin ödemesini yapın."
+        : "Düzeltme istemek için önce görevin ödemesi yapılmalı.",
     );
   if (input.decision === "REQUEST_REVISION" && !note)
     return fail("VALIDATION_ERROR", fixFields, {
@@ -537,7 +538,7 @@ export function reviewTaskEvidence(
   if (input.decision === "APPROVE") {
     let s2 = patchTask(s, taskId, {
       status: "COMPLETED",
-      paymentSimulationStatus: "RELEASED_SIMULATED",
+      paymentStatus: "FULLY_RELEASED",
       lastReviewNote: note,
     });
     s2 = addHistory(
@@ -552,7 +553,7 @@ export function reviewTaskEvidence(
       taskId,
       actorId,
       "PAYMENT_RELEASED",
-      "Simüle ödeme serbest bırakıldı",
+      "Kalan yarı görev alana ödendi",
     );
     return ok(s2, s2.tasks.find((x) => x.id === taskId) ?? t);
   }
@@ -587,21 +588,22 @@ export function cancelTask(
         ? "Bu görev zaten iptal edildi."
         : "Görev yalnızca açıkken veya atandıktan sonra, kanıt gönderilmeden önce iptal edilebilir.",
     );
-  const voided = t.paymentSimulationStatus === "HELD_SIMULATED";
+  // ADR-003: the taker keeps the released first half; the held half is refunded.
+  const refunded = t.paymentStatus === "FIRST_HALF_RELEASED";
   let s2 = patchTask(s, taskId, {
     status: "CANCELLED",
-    paymentSimulationStatus: voided
-      ? "VOIDED_SIMULATED"
-      : t.paymentSimulationStatus,
+    paymentStatus: refunded
+      ? "REMAINDER_REFUNDED"
+      : t.paymentStatus,
   });
   s2 = addHistory(s2, taskId, actorId, "TASK_CANCELLED", "Görev iptal edildi");
-  if (voided)
+  if (refunded)
     s2 = addHistory(
       s2,
       taskId,
       actorId,
-      "PAYMENT_VOIDED",
-      "Simüle ödeme bekletmesi iptal edildi",
+      "PAYMENT_REMAINDER_REFUNDED",
+      "Kalan yarı işverene iade edildi",
     );
   return ok(s2, s2.tasks.find((x) => x.id === taskId) ?? t);
 }
@@ -623,4 +625,39 @@ export function getTaskHistory(
     s,
     s.history.filter((h) => h.taskId === taskId),
   );
+}
+
+// ---------- ADR-003 employer payment stats (mock) ----------
+export interface PaymentStatsView {
+  totalFunded: number;
+  releasedToTakers: number;
+  currentlyHeld: number;
+  refundedToEmployer: number;
+  tasksByPaymentStatus: Record<PaymentStatus, number>;
+}
+
+/** Mirrors the backend ledger: full charge, floor(half) now, remainder on approval or refund. */
+export function employerPaymentStats(tasks: Task[]): PaymentStatsView {
+  const counts: Record<PaymentStatus, number> = {
+    NOT_FUNDED: 0, FIRST_HALF_RELEASED: 0, FULLY_RELEASED: 0, REMAINDER_REFUNDED: 0,
+  };
+  let funded = 0;
+  let released = 0;
+  let refunded = 0;
+  for (const task of tasks) {
+    counts[task.paymentStatus] += 1;
+    if (task.paymentStatus === "NOT_FUNDED") continue;
+    const total = Math.round(task.proposedCompensation * 100);
+    const first = Math.floor(total / 2);
+    funded += total;
+    released += task.paymentStatus === "FULLY_RELEASED" ? total : first;
+    if (task.paymentStatus === "REMAINDER_REFUNDED") refunded += total - first;
+  }
+  return {
+    totalFunded: funded / 100,
+    releasedToTakers: released / 100,
+    currentlyHeld: (funded - released - refunded) / 100,
+    refundedToEmployer: refunded / 100,
+    tasksByPaymentStatus: counts,
+  };
 }

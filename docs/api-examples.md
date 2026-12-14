@@ -40,12 +40,12 @@ Representative `201 application/json`, schema `Task`:
   "permissionConfirmed": true,
   "requestedBy": null,
   "status": "OPEN",
-  "paymentSimulationStatus": "NOT_HELD",
+  "paymentStatus": "NOT_FUNDED",
   "createdAt": "2026-11-03T10:00:00Z"
 }
 ```
 
-`OPEN` is specified by the operation description; the unassigned/NOT_HELD
+`OPEN` is specified by the operation description; the unassigned/NOT_FUNDED
 values are schema-permitted examples. Initial defaults still require the later
 story’s review as explained in [US-03](specs/US-03-create-task.md).
 

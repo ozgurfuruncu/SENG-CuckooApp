@@ -16,6 +16,7 @@ from app.evidence.model import evidence_photos, evidence_submissions
 from app.foundation.database import create_database_engine
 from app.identity.account import accounts
 from app.main import create_app
+from app.payments.ledger import payment_entries
 from app.tasks.model import tasks
 from .test_applications import API, assert_problem, post_task, race, register
 from .test_identity import migrate_database
@@ -80,6 +81,7 @@ def assigned_task(tmp_path, monkeypatch):
                 evidence_ids = select(evidence_submissions.c.id).where(evidence_submissions.c.task_id.in_(task_ids))
                 connection.execute(delete(evidence_photos).where(evidence_photos.c.evidence_id.in_(evidence_ids)))
                 connection.execute(delete(evidence_submissions).where(evidence_submissions.c.task_id.in_(task_ids)))
+                connection.execute(delete(payment_entries).where(payment_entries.c.task_id.in_(task_ids)))
                 connection.execute(delete(task_applications).where(task_applications.c.task_id.in_(task_ids)))
                 connection.execute(delete(tasks).where(tasks.c.id.in_(task_ids)))
                 connection.execute(delete(accounts).where(accounts.c.id.in_(account_ids)))
@@ -90,7 +92,7 @@ def assigned_task(tmp_path, monkeypatch):
 @pytest.fixture
 def held_task(assigned_task):
     response = assigned_task.client.post(
-        f"{assigned_task.path}/payment-simulation/hold", headers=assigned_task.owner,
+        f"{assigned_task.path}/payment", headers=assigned_task.owner,
     )
     assert response.status_code == 200, response.text
     return assigned_task
@@ -127,7 +129,7 @@ def test_upload_rejections_preserve_task_and_leave_no_evidence(assigned_task, ph
     original = snapshot(task)
     assert_problem(submit(task, photo_bytes), 409, "EVIDENCE_SUBMISSION_CONFLICT")
     assert snapshot(task) == original
-    held = task.client.post(f"{task.path}/payment-simulation/hold", headers=task.owner)
+    held = task.client.post(f"{task.path}/payment", headers=task.owner)
     assert held.status_code == 200, held.text
     before = snapshot(task)
 
@@ -211,7 +213,7 @@ def test_invalid_review_and_failed_resubmission_preserve_existing_evidence(held_
     assert revised.status_code == 200, revised.text
     before = snapshot(task)
     assert before[0].status == "REVISION_REQUESTED"
-    assert before[0].payment_simulation_status == "HELD_SIMULATED"
+    assert before[0].payment_status == "FIRST_HALF_RELEASED"
     assert before[1][0].review_note == REASON
     assert_problem(submit(task, photo_bytes, notes="short"), 400)
     assert snapshot(task) == before
@@ -233,11 +235,11 @@ def test_postgresql_competing_reviews_commit_one_decision(held_task, photo_bytes
     current, submissions, photos = snapshot(task)
     assert len(submissions) == len(photos) == 1
     expected = {
-        "APPROVE": ("COMPLETED", "RELEASED_SIMULATED"),
-        "REQUEST_REVISION": ("REVISION_REQUESTED", "HELD_SIMULATED"),
+        "APPROVE": ("COMPLETED", "FULLY_RELEASED"),
+        "REQUEST_REVISION": ("REVISION_REQUESTED", "FIRST_HALF_RELEASED"),
     }[submissions[0].review_decision]
-    assert (current.status, current.payment_simulation_status) == expected
-    assert (accepted.json()["status"], accepted.json()["paymentSimulationStatus"]) == expected
+    assert (current.status, current.payment_status) == expected
+    assert (accepted.json()["status"], accepted.json()["paymentStatus"]) == expected
 
 
 @pytest.mark.skipif(not os.environ.get("BOOTSTRAP_TEST_DATABASE_URL"), reason="PostgreSQL integration URL not supplied")
@@ -268,7 +270,7 @@ def test_postgresql_approval_rolls_back_if_persistence_fails(held_task, photo_by
     })
     assert retry.status_code == 200, retry.text
     state = retry.json()
-    assert (state["status"], state["paymentSimulationStatus"]) == ("COMPLETED", "RELEASED_SIMULATED")
+    assert (state["status"], state["paymentStatus"]) == ("COMPLETED", "FULLY_RELEASED")
 
 
 @pytest.mark.skipif(not os.environ.get("BOOTSTRAP_TEST_DATABASE_URL"), reason="PostgreSQL integration URL not supplied")
@@ -311,4 +313,4 @@ def test_postgresql_evidence_expires_at_cutoff_and_purges_photos(held_task, phot
     with task.database.connect() as connection:
         photo_ids = [row.id for row in photos]
         assert connection.scalars(select(evidence_photos.c.id).where(evidence_photos.c.id.in_(photo_ids))).all() == []
-    assert (completed.status, completed.payment_simulation_status) == ("COMPLETED", "RELEASED_SIMULATED")
+    assert (completed.status, completed.payment_status) == ("COMPLETED", "FULLY_RELEASED")

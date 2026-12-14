@@ -3,8 +3,11 @@
 SENG 321 · Team 5 · MIT
 
 Cuckoo's first-release design is a bounded, permitted vehicle-photo-check journey:
-workers apply, the employer selects one, reviews photos/notes and records a
-**simulated** payment release. City, occupation and skills are self-declared.
+workers apply, the employer selects one and funds the full price (half is paid
+to the worker at once, half after approval), then reviews photos/notes. Payments
+run through a replaceable provider; the MVP provider is **simulated** and moves no
+real money ([ADR-003](docs/decisions/ADR-003-payment-milestones.md)). City,
+occupation and skills are self-declared.
 Real payments, custody/driving, professional verification and legal representation
 are outside the MVP. Ratings, full messaging and recommendations are deferred.
 
@@ -16,6 +19,9 @@ The Sprint 3 live mode connects both roles to FastAPI and PostgreSQL. The
 employer posts a task, selects an applicant and records a simulated hold. The
 assigned task taker submits private evidence and can resubmit after revision.
 Employer approval records completion and simulated release.
+After Sprint 3, [ADR-003](docs/decisions/ADR-003-payment-milestones.md) replaces the
+single hold with milestone payments (`POST /tasks/{taskId}/payment`) and adds
+employer payment stats (`GET /me/payment-stats`).
 [MVP definition](docs/specs/sprint-3-mvp.md) ·
 [Sprint 3 submission evidence](docs/submissions/README.md#sprint-3-submission-and-evidence-tracking)
 
@@ -58,7 +64,7 @@ local data is not deleted by this cleanup. Optional overrides are in `.env.examp
 | --- | --- |
 | `api/openapi.yaml` | The single current OpenAPI 3.1 contract |
 | `backend/app/main.py` | The single API entry point |
-| `backend/app/{identity,tasks,applications,evidence,simulated_payment}` | Agreed monolith boundaries for later stories |
+| `backend/app/{identity,tasks,applications,evidence,payments}` | Agreed monolith boundaries for later stories |
 | `backend/migrations`, `backend/tests` | Alembic foundation and active API tests |
 | `frontend/src/main.tsx` | The single React/TypeScript entry point |
 | `docker-compose.yml`, backend/frontend `Dockerfile` | The single supported deployment |

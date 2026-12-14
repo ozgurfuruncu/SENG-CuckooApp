@@ -26,11 +26,12 @@ class TaskStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class PaymentSimulationStatus(StrEnum):
-    NOT_HELD = "NOT_HELD"
-    HELD_SIMULATED = "HELD_SIMULATED"
-    RELEASED_SIMULATED = "RELEASED_SIMULATED"
-    VOIDED_SIMULATED = "VOIDED_SIMULATED"
+class PaymentStatus(StrEnum):
+    """Milestone payment state (ADR-003). The MVP provider moves no real money."""
+    NOT_FUNDED = "NOT_FUNDED"
+    FIRST_HALF_RELEASED = "FIRST_HALF_RELEASED"
+    FULLY_RELEASED = "FULLY_RELEASED"
+    REMAINDER_REFUNDED = "REMAINDER_REFUNDED"
 
 
 class NewTask(BaseModel):
@@ -64,7 +65,7 @@ class Task(NewTask):
     employerId: str
     assignedWorkerId: str | None = None
     status: TaskStatus
-    paymentSimulationStatus: PaymentSimulationStatus
+    paymentStatus: PaymentStatus
     createdAt: AwareDatetime
 
 
@@ -82,7 +83,7 @@ tasks = Table(
     Column("permission_confirmed", Boolean, nullable=False),
     Column("requested_by", DateTime(timezone=True)),
     Column("status", String(32), nullable=False),
-    Column("payment_simulation_status", String(32), nullable=False),
+    Column("payment_status", String(32), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("terminal_at", DateTime(timezone=True)),
 )
@@ -94,7 +95,7 @@ def task_from_row(row) -> Task:
         title=row.title, description=row.description, city=row.city, category=row.category,
         proposedCompensation=row.proposed_compensation, requiredEvidence=row.required_evidence,
         permissionConfirmed=row.permission_confirmed, status=row.status,
-        paymentSimulationStatus=row.payment_simulation_status,
+        paymentStatus=row.payment_status,
         requestedBy=as_utc(row.requested_by) if row.requested_by is not None else None,
         createdAt=as_utc(row.created_at),
     )

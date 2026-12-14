@@ -11,8 +11,8 @@ from app.applications.routes import ApplicationRequest, apply_for_task
 from app.foundation.problems import Problem
 from app.identity.account import Profile, ProfileUpdate, Role
 from app.identity.security import create_signing_key, decode_token, encode_token
-from app.simulated_payment.routes import simulate_payment_hold
-from app.tasks.model import NewTask, PaymentSimulationStatus, TaskStatus
+from app.payments.routes import fund_task_payment
+from app.tasks.model import NewTask, PaymentStatus, TaskStatus
 from app.tasks.routes import create_task
 
 
@@ -77,22 +77,25 @@ def test_application_requires_a_declared_city_before_accessing_the_database():
 
 
 @pytest.mark.parametrize("owner, status, payment_status, expected", [
-    ("another-owner", TaskStatus.ASSIGNED, PaymentSimulationStatus.NOT_HELD, (403, "FORBIDDEN")),
-    ("employer", TaskStatus.OPEN, PaymentSimulationStatus.NOT_HELD, (409, "PAYMENT_HOLD_CONFLICT")),
-    ("employer", TaskStatus.ASSIGNED, PaymentSimulationStatus.HELD_SIMULATED, (409, "PAYMENT_HOLD_CONFLICT")),
+    ("another-owner", TaskStatus.ASSIGNED, PaymentStatus.NOT_FUNDED, (403, "FORBIDDEN")),
+    ("employer", TaskStatus.OPEN, PaymentStatus.NOT_FUNDED, (409, "PAYMENT_FUNDING_CONFLICT")),
+    ("employer", TaskStatus.ASSIGNED, PaymentStatus.FIRST_HALF_RELEASED, (409, "PAYMENT_FUNDING_CONFLICT")),
+    ("employer", TaskStatus.COMPLETED, PaymentStatus.FULLY_RELEASED, (409, "PAYMENT_FUNDING_CONFLICT")),
 ])
-def test_rejected_simulated_holds_issue_no_update(owner, status, payment_status, expected):
+def test_rejected_funding_moves_no_money_and_issues_no_update(owner, status, payment_status, expected):
     employer = Profile(id="employer", role=Role.EMPLOYER, selfDeclared=True)
-    task = SimpleNamespace(employer_id=owner, status=status, payment_simulation_status=payment_status)
+    task = SimpleNamespace(employer_id=owner, status=status, payment_status=payment_status)
     connection = Mock()
     connection.execute.return_value.one_or_none.return_value = task
     engine = SimpleNamespace(begin=lambda: nullcontext(connection))
-    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(database_engine=engine)))
+    provider = Mock()
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(database_engine=engine, payment_provider=provider)))
     with pytest.raises(Problem) as error:
-        simulate_payment_hold(request, "task", employer)
+        fund_task_payment(request, "task", employer)
     assert (error.value.body.status, error.value.body.code) == expected
     connection.execute.assert_called_once()
     assert connection.execute.call_args.args[0].is_select
+    assert provider.method_calls == []
 
 
 def test_access_token_lifetime_and_signature(monkeypatch):
