@@ -32,9 +32,24 @@ async function signUp(page: Page, role: "EMPLOYER" | "TASK_TAKER") {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
   await page.locator("#role").selectOption(role);
+  const city = role === "TASK_TAKER" ? "İzmir" : null;
+  if (city) {
+    const cityField = page.locator("#registration-city");
+    let submissions = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/auth/register") {
+        submissions++;
+      }
+    });
+    await page.locator("button[type=submit]").click();
+    await expect(cityField).toHaveAttribute("aria-invalid", "true");
+    await expect(page).toHaveURL(/\/signup$/u);
+    expect(submissions).toBe(0);
+    await cityField.fill(city);
+  }
   const profile = await apiResponse(page, "POST", "/auth/register", 201,
     () => page.locator("button[type=submit]").click());
-  expect(profile.operatingCity).toBeNull();
+  expect(profile.operatingCity).toBe(city);
   await expect(page).toHaveURL(/\/signin$/u);
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
@@ -66,7 +81,9 @@ test("live roles complete private evidence, revision and simulated release", asy
     await taker.locator("#operatingCity").fill("Ankara");
     const updated = await apiResponse(taker, "PATCH", "/me", 200,
       () => taker.locator("button[type=submit]").click());
-    expect(updated.operatingCity).toBe("Ankara");
+    expect(updated).toMatchObject({ id: worker.id, operatingCity: "Ankara" });
+    await taker.reload();
+    await expect(taker.locator("#operatingCity")).toHaveValue("Ankara");
 
     const taskTitle = `Sprint 3 exterior check ${randomUUID().slice(0, 8)}`;
     await employer.goto("/employer/tasks/new");

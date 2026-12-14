@@ -45,6 +45,9 @@ paths:
       security: []
       operationId: registerUser
       summary: Create an account with an initial role
+      description: >-
+        Task takers must declare an operating city at registration. For employers
+        it is optional. Supplied cities are trimmed before the 2–100 character check.
       requestBody:
         required: true
         content:
@@ -494,7 +497,17 @@ components:
         email: {type: string, format: email}
         password: {type: string, minLength: 8, writeOnly: true}
         role: {$ref: '#/components/schemas/Role'}
-        operatingCity: {type: [string, 'null'], minLength: 2, maxLength: 100, description: Required before a worker applies; optional for an employer}
+        operatingCity:
+          type: [string, 'null']
+          pattern: '^\s*\S[\s\S]{0,98}\S\s*$'
+          description: Required for task takers at signup. Trimmed before the 2–100 character check.
+      if:
+        properties:
+          role: {const: TASK_TAKER}
+      then:
+        required: [operatingCity]
+        properties:
+          operatingCity: {type: string}
     LoginRequest:
       type: object
       required: [email, password]

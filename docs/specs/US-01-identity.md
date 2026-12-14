@@ -17,7 +17,8 @@ implementation is pending.
 ## First backend increment
 
 An employer or task taker registers, signs in and retrieves their own profile.
-Registration accepts an optional self-declared operating city. Email confirmation
+A task taker declares an operating city at signup and can change it in their
+existing profile. The field is optional for employers. Email confirmation
 is deferred for Sprint 3. Profile editing belongs to US-02. The first handoff
 demonstrates both roles against the bundled PostgreSQL database with API requests.
 Özgür can coordinate the React integration against the reviewed API.
@@ -29,7 +30,7 @@ All paths below are relative to `/api/v1`. Error responses use
 
 | Operation | Access and response |
 | --- | --- |
-| `registerUser` · `POST /auth/register` | Public. Valid email, password of at least eight characters and a supported role return `201 Profile`. Invalid input returns `400`. Duplicate email returns `409`. |
+| `registerUser` · `POST /auth/register` | Public. Requires a valid email, a password of at least eight characters and a supported role. `TASK_TAKER` requires a self-declared city with 2–100 characters after trimming. Success returns `201 Profile`. Invalid input returns `400`. Duplicate email returns `409`. |
 | `createSession` · `POST /auth/login` | Public. Valid credentials return `200` with `accessToken` and `tokenType: bearer`. Invalid request fields return `400`. Incorrect credentials return `401`. |
 | `getMyProfile` · `GET /me` | Both roles can read their own profile. The API resolves the caller from the verified token and returns `200 Profile` with `selfDeclared: true`. Missing or invalid credentials return `401`. |
 
@@ -49,7 +50,7 @@ All paths below are relative to `/api/v1`. Error responses use
 | Criterion | Planned evidence |
 | --- | --- |
 | US-01-AC01 · Register | Both roles receive `201` and a self-declared profile. The account survives a new database session. The profile response contains no credentials. |
-| US-01-AC02 · Reject invalid or duplicate registration | Invalid fields and unsupported roles return `400` with zero account writes. Two concurrent registrations for one canonical email yield one account, one `201` and one `409`. |
+| US-01-AC02 · Reject invalid or duplicate registration | Invalid fields and unsupported roles return `400` with zero account writes. Task-taker signup rejects an absent, null, empty or whitespace-only city. Two concurrent registrations for one canonical email yield one account, one `201` and one `409`. |
 | US-01-AC03 · Sign in | Valid credentials return a Bearer token. Invalid credentials return `401`. Missing or malformed fields return the contracted `400`. |
 | US-01-AC04 · Retrieve own profile | Each token resolves to the correct account. Missing, malformed, invalid or expired tokens return `401` and leave account data intact. |
 | US-01-AC05 · Enforce roles | Unit-test the reusable role check for both roles. Record the rejected task creation and zero task writes with US-03. |
@@ -74,11 +75,12 @@ All paths below are relative to `/api/v1`. Error responses use
    test results before the next backend slice.
 
 Backend work belongs in `backend/app/identity`, the API wiring, Alembic and
-the backend test suite. The first slice uses the existing signup city rule
-of optional on signup and required before application. The UI can send
-`null` for an undeclared city. Profile writes belong to US-02. See the
-[identity HTTP examples](#representative-http-examples) and
-[frontend mapping](US-01-ui-mapping.md).
+the backend test suite. D9 requires a city when creating a task-taker account.
+Profile settings save a different valid city through `PATCH /me` on the
+existing account. Legacy accounts remain usable and the city prerequisite
+continues to apply before submitting a task application.
+[Elif's D9 decision](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7674634125) ·
+[Identity HTTP examples](#representative-http-examples)
 
 ## Representative HTTP examples
 

@@ -26,8 +26,13 @@ code. [Identity routes](../../backend/app/identity/routes.py) · [UI error mappi
 - **D7 signup.** Registration returns `201 Profile`. The live screen clears the
   password and redirects to `/signin` with a success notice. Sign-in then calls
   `GET /me` to select the dashboard using the server-resolved role. [Live signup screen](../../frontend/src/components/cuckoo/auth-screen.tsx) · [Elif's US-01 acceptance mapping](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/1#issuecomment-7623192484)
-- **D9 city.** Signup allows an omitted or null city for either role. US-05
-  requires a nonblank self-declared city before a task taker applies.
+- **D9 city.** Task-taker signup requires a self-declared operating city of
+  2–100 characters after trimming. An absent, null, empty, or whitespace-only
+  city returns `400 INVALID_INPUT` with no account write. Employer signup
+  keeps the city optional. Task takers can change their city in Profile
+  through `PATCH /me` on the same account. US-05 still requires a declared city
+  before applying, including for accounts created before D9.
+  [Elif's final decision](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/47#issuecomment-7674634125)
 - **D10 errors.** The browser selects localized text using the identity codes
   above. The frontend and QA can use the same codes for their mappings and
   assertions. [UI mapping](US-01-ui-mapping.md#open-ui-decisions)

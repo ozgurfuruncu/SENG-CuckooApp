@@ -96,7 +96,23 @@ def test_us01_both_roles_sign_in_and_read_their_own_profiles(api):
             assert profile["selfDeclared"] is True
             assert {"password", "passwordHash", "password_hash", "accessToken"}.isdisjoint(profile)
     assert taker["operatingCity"] == "Ankara"
+    assert employer["operatingCity"] is None
     assert check_response(api.get("me", headers=taker_auth), 200, "Profile")["operatingCity"] == "Ankara"
+
+
+@pytest.mark.parametrize(
+    "city_fields",
+    [{}, {"operatingCity": None}, {"operatingCity": ""}, {"operatingCity": " \t "}],
+    ids=["omitted", "null", "empty", "blank"],
+)
+def test_d9_task_taker_signup_requires_city_without_reserving_email(api, city_fields):
+    data = signup_data("TASK_TAKER")
+    rejected = check_problem(api.post("auth/register", json={**data, **city_fields}), 400)
+    assert rejected["code"] == "INVALID_INPUT"
+    registered = check_response(
+        api.post("auth/register", json={**data, "operatingCity": "  İzmir  "}), 201, "Profile",
+    )
+    assert registered["operatingCity"] == "İzmir"
 
 
 @pytest.mark.parametrize("field,invalid", [
@@ -162,7 +178,7 @@ def upload_photo(api, path, auth, notes):
 
 def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api):
     employer, employer_auth = register(api, "EMPLOYER")
-    first, first_auth = register(api, "TASK_TAKER")
+    first, first_auth = register(api, "TASK_TAKER", operatingCity="İzmir")
     second, second_auth = register(api, "TASK_TAKER", operatingCity="Ankara")
 
     # US-02/03/04: profile persistence, employer ownership, and filtered discovery.
@@ -170,6 +186,7 @@ def test_live_api_journey_selects_one_applicant_and_completes_after_revision(api
     check_response(api.patch("me", json=profile_data, headers=first_auth), 200, "Profile")
     profile = check_response(api.get("me", headers=first_auth), 200, "Profile")
     assert all(profile[field] == value for field, value in profile_data.items())
+    assert profile["id"] == first["id"]
     task = check_response(api.post("tasks", json=task_data(), headers=employer_auth), 201, "Task")
     assert task["employerId"] == employer["id"] and task["status"] == "OPEN"
     listing = api.get("tasks", params={"status": "OPEN", "city": "Ankara", "category": task["category"]}, headers=first_auth)

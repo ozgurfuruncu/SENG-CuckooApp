@@ -24,14 +24,17 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const [city, setCity] = useState("");
   const [pending, setPending] = useState(false);
   const fields = feedback.error?.fields;
+  const cityRequired = LIVE_IDENTITY && role === "TASK_TAKER";
+  const cityDescription = [
+    cityRequired ? "registration-city-hint" : undefined,
+    fields?.["operatingCity"] ? "registration-city-error" : undefined,
+  ].filter(Boolean).join(" ") || undefined;
   const cityProps = {
     id: "registration-city",
     className: inputClass,
     value: city,
     "aria-invalid": !!fields?.["operatingCity"],
-    "aria-describedby": fields?.["operatingCity"]
-      ? "registration-city-error"
-      : undefined,
+    "aria-describedby": cityDescription,
   };
   const goToDashboard = (r: Role) =>
     navigate({ to: r === "EMPLOYER" ? "/employer" : "/taker" });
@@ -171,6 +174,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
                   onChange={(e) => {
                     const v = e.target.value;
                     setRole(v === "EMPLOYER" || v === "TASK_TAKER" ? v : "");
+                    if (LIVE_IDENTITY && fields?.["operatingCity"]) feedback.clear();
                   }}
                   aria-invalid={!!fields?.["role"]}
                   aria-describedby={fields?.["role"] ? "role-error" : undefined}
@@ -182,15 +186,17 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
               </Field>
               <Field
                 id="registration-city"
-                label="Çalışma şehri"
+                label={cityRequired ? "Çalışma şehri (zorunlu)" : "Çalışma şehri"}
                 tag="Kendi beyanı"
-                optional
+                optional={!cityRequired}
+                hint={cityRequired ? "Çalışma şehrinizi daha sonra profilinizden değiştirebilirsiniz." : undefined}
                 error={fields?.["operatingCity"]}
               >
                 {LIVE_IDENTITY ? (
                   <input
                     {...cityProps}
                     type="text"
+                    required={cityRequired}
                     minLength={2}
                     maxLength={100}
                     autoComplete="address-level2"

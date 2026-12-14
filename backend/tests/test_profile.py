@@ -21,8 +21,8 @@ from tests.test_identity import (
 )
 
 
-def register_and_sign_in(client, email, role):
-    registered = client.post(REGISTER, json=signup(email, role))
+def register_and_sign_in(client, email, role, **fields):
+    registered = client.post(REGISTER, json=signup(email, role, **fields))
     assert registered.status_code == 201, registered.text
     login = client.post(LOGIN, json={"email": email, "password": PASSWORD})
     assert login.status_code == 200, login.text
@@ -37,7 +37,7 @@ def patch_profile(client, headers, **updates):
 
 @pytest.fixture()
 def taker_profile(client):
-    _, headers = register_and_sign_in(client, "taker@example.com", "TASK_TAKER")
+    _, headers = register_and_sign_in(client, "taker@example.com", "TASK_TAKER", operatingCity="İzmir")
     profile = patch_profile(
         client, headers, operatingCity="Ankara", occupation="Öğrenci", skills=["Fotoğraf"],
     )
@@ -115,7 +115,7 @@ def test_patch_persists_postgresql_profile_values(monkeypatch):
     try:
         assert engine.dialect.name == "postgresql"
         with TestClient(create_app(engine)) as profile_client:
-            _, headers = register_and_sign_in(profile_client, email, "TASK_TAKER")
+            _, headers = register_and_sign_in(profile_client, email, "TASK_TAKER", operatingCity="İzmir")
             profile = patch_profile(
                 profile_client, headers, operatingCity=" Ankara ", occupation="Öğrenci", skills=["Fotoğraf", "İletişim"],
             )
