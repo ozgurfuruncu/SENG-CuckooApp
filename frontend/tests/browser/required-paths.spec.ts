@@ -24,7 +24,7 @@ test("keeps the employer form unavailable when signed out or using a task taker 
 
   await main.getByRole("button", { name: "İşveren demosunu dene" }).click();
   await expect(page).toHaveURL(/\/employer$/);
-  await expect(main.getByRole("link", { name: /Görev oluştur/ })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /Hoş geldiniz/ })).toBeVisible();
 });
 
 test("creates a demo account, rejects an unknown login, and preserves the account through logout", async ({
@@ -187,4 +187,51 @@ test("keeps the evidence form open for invalid photo and note input, then accept
   await expect(
     page.getByText("Arka tamponun görünümü kaydedildi."),
   ).toBeVisible();
+});
+
+test("offers task creation once, from the main navigation (#60)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await switchAccount(page, "u-deniz");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: /Hoş geldiniz/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: /Görev oluştur/ })).toHaveCount(0);
+  const create = page
+    .getByRole("link", { name: "Görev oluştur", exact: true })
+    .filter({ visible: true });
+  await expect(create).toHaveCount(1);
+  await create.click();
+  await expect(page).toHaveURL(/\/employer\/tasks\/new$/);
+});
+
+test("shows the simulated payment split on task details and after cancellation (#60)", async ({
+  page,
+}) => {
+  const money = new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+    minimumFractionDigits: 0,
+  });
+  await page.goto("/");
+  await switchAccount(page, "u-deniz");
+  await openTask(page, /Çankaya'da arka tampon fotoğrafları/);
+  const panel = page.getByRole("region", { name: "Ödeme durumu" });
+  const amount = (label: string) =>
+    panel
+      .getByLabel("Ödeme dağılımı")
+      .locator("div", { has: page.getByText(label, { exact: true }) })
+      .locator("dd");
+  await expect(panel.getByText("Simülasyon: gerçek para transferi yapılmaz.")).toBeVisible();
+  await expect(amount("Toplam tutar")).toHaveText(money.format(300));
+  await expect(amount("Görev alana aktarılan")).toHaveText(money.format(150));
+  await expect(amount("Onay bekleyen (tutulan)")).toHaveText(money.format(150));
+  await expect(amount("İşverene iade edilen")).toHaveText(money.format(0));
+
+  await page.getByRole("button", { name: "Görevi iptal et" }).click();
+  await page.getByRole("button", { name: "İptali onayla" }).click();
+  await expect(amount("Görev alana aktarılan")).toHaveText(money.format(150));
+  await expect(amount("Onay bekleyen (tutulan)")).toHaveText(money.format(0));
+  await expect(amount("İşverene iade edilen")).toHaveText(money.format(150));
+  await expect(panel.getByText("Simülasyon: gerçek para transferi yapılmaz.")).toBeVisible();
 });

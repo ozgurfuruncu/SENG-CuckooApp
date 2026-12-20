@@ -28,7 +28,7 @@ test("the employer dashboard requires an EMPLOYER API profile", async ({
   await signInLive(page);
   await expect(page).toHaveURL(/\/employer$/);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: /Görev oluştur/ })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /Hoş geldiniz/ })).toBeVisible();
 
   await page.goto("/taker");
   await expect(
