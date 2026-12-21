@@ -1,17 +1,22 @@
 # Branch and review process
 
-Follow [the supplied course criteria](sprint-1-requirements.md), especially PDF
-pages 14–17. Keep the process lightweight: an issue, a short-lived feature
-branch, a teammate-reviewed PR, applicable passing CI and traceable integration.
-Feature implementation normally integrates through develop; final submission
-and documentation corrections may target main through their reviewed PR. Both
-integration branches must be protected with PR and status-check requirements.
+## Integrating changes
 
-The course pack explicitly requires teammate review, main/develop protections
-and the sprint submission tag. Keep other administration proportionate to the
-current course instructions and team-approved plan.
+Start from `develop` for feature work. Use short-lived branches and group related
+commits into a reviewable PR to `develop`. Link each covered issue and show how
+its acceptance criteria were tested. Use a separate PR when a change can ship
+independently or grouping it would make the review harder.
+
+Promote a reviewed sprint candidate in one PR from `develop` to `main`.
+A correction to published documentation can target `main`, then be synced back
+to `develop`. Both long-lived branches require a PR and passing status checks.
+
+The [supplied course criteria](sprint-1-requirements.md), especially PDF pages
+14–17, require teammate review, branch protection, and a sprint submission tag.
 Separate release/hotfix branches, a GitHub Release page and Project board remain
-optional. No administrator grant or ownership transfer to anyx05 is needed.
+optional.
+
+## Review and verification
 
 Use individual contributor accounts. Every change links to its existing issue;
 record the actual teammate review and relevant test evidence. Conversation
@@ -19,19 +24,23 @@ approval authorizes the work but does not prove a separate teammate reviewed it.
 A GitHub approving review is an easy verifiable record; another real documented
 teammate review can be evaluated. Never manufacture either form of evidence.
 
-Every behavior change requires tests; authorization/state changes need negative
-cases. Reconcile api/openapi.yaml and issue acceptance before business work.
-Document assumptions/trade-offs and preserve contributor history. Only health
-is implemented; the business API draft does not authorize its implementation.
+Every behavior change requires tests. Include negative cases for authorization
+and state transitions. Reconcile [OpenAPI](../api/openapi.yaml) with the linked
+issue before implementation. Use the [development guide](development.md) for
+the live MVP setup and verification commands. Record assumptions and trade-offs
+in the PR and preserve contributor history.
 
 Existing CI contexts: backend, Stack A backend, OpenAPI 3.1 validation, Stack A
 frontend and Stack A Compose smoke. Owner configuration must use the actual
 contexts. Respect all enforced rules; do not bypass a missing review or failed
 check. See the completed [Sprint 1 closeout record](submissions/manual-closeout.md).
 
-Tag assessed sprint versions only after their review and check gates pass.
-Sprint 1 is already published at the immutable sprint-1 tag; subsequent
-documentation PRs do not move it or reopen the sprint.
-[Publication guidance](release/README.md) covers later delivery. Historical
-audits retain their dated observations rather than serving as current setup
-instructions or unfinished-task lists.
+## Publishing and retiring branches
+
+Tag the assessed sprint commit after teammate review and required checks pass.
+Keep assessed tags fixed when publishing follow-up documentation.
+[Publication guidance](release/README.md) covers the evidence to retain.
+
+Retire short-lived branches once their work is incorporated and linked PRs are
+accounted for. Keep dated audits in the archive and link current setup from
+the development guide.
