@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Plus, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useCallback, useState } from "react";
 import { LIVE_IDENTITY } from "@/api/live";
 import { workflow } from "@/api/workflow";
@@ -50,35 +50,19 @@ function DemoEmployerDashboard() {
 }
 
 function EmployerIntro({ actor }: { actor: User | null }) {
+  // #60: task creation stays in the main navigation only, not as a second card here.
   return (
-    <>
-      <div className="mb-7 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold">
-            Hoş geldiniz{actor ? `, ${actor.displayName.split(" ")[0]}` : ""}!
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Araç fotoğrafı görevleriniz
-          </p>
-        </div>
-        <img src={mascot} alt="" className="size-16 object-contain" />
+    <div className="mb-7 flex items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-extrabold">
+          Hoş geldiniz{actor ? `, ${actor.displayName.split(" ")[0]}` : ""}!
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Araç fotoğrafı görevleriniz
+        </p>
       </div>
-      <Link
-        to="/employer/tasks/new"
-        className="mb-7 flex items-center gap-4 rounded-2xl bg-primary px-5 py-6 text-primary-foreground shadow-soft"
-      >
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-card text-primary">
-          <Plus />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold">Görev oluştur</h2>
-          <p className="mt-1 text-sm text-primary-foreground/80">
-            Dış görünüm fotoğrafları ve görülebilen ayrıntılar
-          </p>
-        </div>
-        <ArrowRight className="size-5 shrink-0" />
-      </Link>
-    </>
+      <img src={mascot} alt="" className="size-16 object-contain" />
+    </div>
   );
 }
 

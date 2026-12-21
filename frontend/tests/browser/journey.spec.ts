@@ -40,9 +40,10 @@ test("both demo roles complete a private evidence revision without business netw
     page.getByRole("heading", { name: /Cuckoo’ya hoş geldiniz/i }),
   ).toBeVisible();
   await switchAccount(page, "u-deniz");
+  // #60: task creation is offered once, from the visible main navigation.
   await page
-    .getByRole("main")
-    .getByRole("link", { name: /Görev oluştur/ })
+    .getByRole("link", { name: "Görev oluştur", exact: true })
+    .filter({ visible: true })
     .click();
   await page.getByLabel("Görev başlığı").fill(title);
   await page

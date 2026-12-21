@@ -9,7 +9,7 @@ test("a valid session survives a dashboard reload", async ({ page }) => {
   await page.reload();
   await expect(page).toHaveURL(/\/employer$/);
   await expect(
-    page.getByRole("main").getByRole("link", { name: /Görev oluştur/ }),
+    page.getByRole("main").getByRole("heading", { name: /Hoş geldiniz/ }),
   ).toBeVisible();
   expect(api.meCalls).toBe(2);
 });
@@ -50,5 +50,5 @@ test("a temporary network failure on reload keeps the session and offers a retry
 
   api.me = "EMPLOYER";
   await main.getByRole("button", { name: "Tekrar dene" }).click();
-  await expect(main.getByRole("link", { name: /Görev oluştur/ })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /Hoş geldiniz/ })).toBeVisible();
 });

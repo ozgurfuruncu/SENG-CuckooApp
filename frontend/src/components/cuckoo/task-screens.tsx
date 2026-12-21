@@ -56,7 +56,14 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
   const [note, setNote] = useState("");
   const [applied, setApplied] = useState(false);
   const [pending, setPending] = useState(false);
+  const [applicantsVersion, setApplicantsVersion] = useState(0);
   const writing = useRef(false);
+
+  /** #60: one control reloads both the task and, for its owner, the applicant list. */
+  function reload() {
+    query.refresh();
+    setApplicantsVersion((previous) => previous + 1);
+  }
 
   async function perform(action: () => Promise<ClientResult<unknown>>, message: string) {
     if (writing.current) return false;
@@ -73,7 +80,7 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
     } finally {
       writing.current = false;
       setPending(false);
-      query.refresh();
+      reload();
     }
   }
 
@@ -88,6 +95,7 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
               {task.status === "OPEN" && (
                 <LiveApplicants
                   task={task}
+                  version={applicantsVersion}
                   pending={pending}
                   assign={(id) => perform(() => workflow.assign(task.id, id), "Görev atandı.")}
                 />
@@ -151,7 +159,7 @@ function LiveTaskDetails({ taskId, role }: { taskId: string; role: Role }) {
             <Notice title="Görev size atandı">Gerçek para transferi yapılmaz.</Notice>
           )}
           {actor && !query.pending && <LiveEvidenceActions task={task} role={role} actorId={actor.id} />}
-          <Button variant="outline" onClick={query.refresh}>Yenile</Button>
+          <Button variant="outline" disabled={query.pending} onClick={reload}>Yenile</Button>
         </div>
       )}
     </WorkflowResult>
@@ -221,19 +229,19 @@ function LiveEvidenceActions({ task, role, actorId }: { task: LiveTask; role: Ro
   );
 }
 
-function LiveApplicants({ task, pending, assign }: {
+function LiveApplicants({ task, version, pending, assign }: {
   task: LiveTask;
+  /** Bumped by the page's single refresh control to reload this list too. */
+  version: number;
   pending: boolean;
   assign: (applicationId: string) => Promise<boolean>;
 }) {
-  const load = useCallback(() => workflow.applications(task.id), [task.id]);
+  // `version` is only a reload signal: a new callback makes useWorkflowQuery fetch again.
+  const load = useCallback(() => workflow.applications(task.id), [task.id, version]);
   const query = useWorkflowQuery(load);
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Başvurular</h2>
-        <Button variant="outline" size="sm" onClick={query.refresh}>Başvuruları yenile</Button>
-      </div>
+      <h2 className="text-lg font-bold">Başvurular</h2>
       <WorkflowResult {...query}>
         {(applications) => (
           <>

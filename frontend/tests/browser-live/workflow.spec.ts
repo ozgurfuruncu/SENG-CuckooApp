@@ -88,3 +88,34 @@ test("the task taker filters open tasks and applies using the authenticated API"
   await page.getByRole("button", { name: "Göreve başvur" }).click();
   await expect(page.getByText("Başvuru gönderildi")).toBeVisible();
 });
+
+test("one employer refresh reloads both the task and its applicants (#60)", async ({ page }) => {
+  await fakeIdentityApi(page, "EMPLOYER");
+  let applications: typeof application[] = [];
+  let taskReads = 0;
+  let applicationReads = 0;
+  await page.route(/\/api\/v1\/tasks(?:\/|\?|$)/u, async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    expect(request.method()).toBe("GET");
+    if (pathname.endsWith("/applications")) {
+      applicationReads += 1;
+      return route.fulfill({ json: applications });
+    }
+    if (pathname.endsWith("/tasks")) return route.fulfill({ json: [task] });
+    taskReads += 1;
+    return route.fulfill({ json: task });
+  });
+
+  await signInLive(page);
+  await page.getByRole("link", { name: /Exterior photo check/ }).click();
+  await expect(page.getByText("Henüz başvuru yok")).toBeVisible();
+  await expect(page.getByRole("button", { name: /yenile/i })).toHaveCount(1);
+  const [tasksBefore, applicationsBefore] = [taskReads, applicationReads];
+
+  applications = [application];
+  await page.getByRole("button", { name: "Yenile", exact: true }).click();
+  await expect(page.getByText(application.note)).toBeVisible();
+  expect(taskReads).toBeGreaterThan(tasksBefore);
+  expect(applicationReads).toBeGreaterThan(applicationsBefore);
+});

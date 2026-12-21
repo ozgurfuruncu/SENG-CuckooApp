@@ -6,9 +6,17 @@ import {
   formatDate,
   formatDateTime,
   formatMoney,
+  PAYMENT_LABEL,
 } from "@/mock/format";
+import { paymentBreakdown, type PaymentBreakdown } from "@/mock/payment";
 import { photoByRef, TASK_THUMB } from "@/mock/photos";
-import type { DemoState, Evidence, HistoryEvent, Task } from "@/mock/types";
+import type {
+  DemoState,
+  Evidence,
+  HistoryEvent,
+  PaymentStatus,
+  Task,
+} from "@/mock/types";
 import { Card, Notice, PaymentBadge, StatusBadge } from "./ui";
 
 export function TaskMeta({ task }: { task: Task }) {
@@ -118,17 +126,84 @@ export function TaskSummary({ task }: { task: Task }) {
         <div>
           <dt className="font-semibold">Tutar</dt>
           <dd className="text-muted-foreground">
-            {formatMoney(task.proposedCompensation)}{" "}
-            <span className="text-xs">(yarısı atamada, yarısı onayda ödenir · gerçek para transferi yapılmaz)</span>
+            {formatMoney(task.proposedCompensation)}
           </dd>
         </div>
       </dl>
+      <PaymentPanel
+        proposedCompensation={task.proposedCompensation}
+        status={task.paymentStatus}
+      />
       <p className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">
         İşveren, gerekli izinlerin alınması gerektiğini beyan etti. Fotoğraf
         çekmeden önce araç sahibinden ve çekim yapılacak yerin yetkilisinden
         izin alın. Görev, aracın dış görünümünü fotoğraflamakla sınırlıdır.
       </p>
     </Card>
+  );
+}
+
+function paymentExplanation(status: PaymentStatus, split: PaymentBreakdown) {
+  const first = formatMoney(split.firstHalf);
+  const second = formatMoney(split.secondHalf);
+  switch (status) {
+    case "NOT_FUNDED":
+      return `İşveren görev alanı seçip ödemeyi yaptığında ${first} hemen görev alana aktarılır; ${second} kanıt onaylanınca ödenir.`;
+    case "FIRST_HALF_RELEASED":
+      return `${first} görev alana aktarıldı. ${second} kanıt onaylanana kadar tutuluyor.`;
+    case "FULLY_RELEASED":
+      return "Tutarın tamamı görev alana aktarıldı.";
+    case "REMAINDER_REFUNDED":
+      return `Görev iptal edildi. Görev alana aktarılan ${first} onda kaldı; ${second} işverene iade edildi.`;
+  }
+}
+
+/** #60: the simulated amount, released and held balances, always with the disclaimer. */
+export function PaymentPanel({
+  proposedCompensation,
+  status,
+}: {
+  proposedCompensation: number;
+  status: PaymentStatus;
+}) {
+  const split = paymentBreakdown(proposedCompensation, status);
+  const rows: [string, number][] = [
+    ["Toplam tutar", split.total],
+    ["Görev alana aktarılan", split.releasedToTaker],
+    ["Onay bekleyen (tutulan)", split.held],
+    ["İşverene iade edilen", split.refundedToEmployer],
+  ];
+  return (
+    <section
+      aria-labelledby="payment-panel-title"
+      className="rounded-xl border border-dashed p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="payment-panel-title" className="text-sm font-semibold">
+          Ödeme durumu
+        </h3>
+        <span className="text-xs font-medium text-muted-foreground">
+          {PAYMENT_LABEL[status]}
+        </span>
+      </div>
+      <dl
+        aria-label="Ödeme dağılımı"
+        className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"
+      >
+        {rows.map(([label, amount]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-bold">{formatMoney(amount)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {paymentExplanation(status, split)}
+      </p>
+      <p className="mt-1 text-xs font-semibold">
+        Simülasyon: gerçek para transferi yapılmaz.
+      </p>
+    </section>
   );
 }
 
