@@ -1,6 +1,11 @@
 # Cuckoo documentation
 
-Sprint 1 repository closeout is complete. Start with the
+Start current development with the [Sprint 4 handoff](sprint-4-handoff.md)
+and [Compose setup](development.md). The
+[Sprint 3 publication record](submissions/README.md#sprint-3-final-submission-and-release-verification)
+links the assessed tag, tests and demo instructions.
+
+For Sprint 1 repository closeout, see the
 [submission and verified evidence index](submissions/README.md), the
 [published sprint-1 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-1)
 and [closeout record](submissions/manual-closeout.md). The
@@ -25,9 +30,11 @@ the [completed checklist](sprint-1-checklist.md) points to actual final evidence
 - [Contract reconciliation](contract-reconciliation.md) and [draft API examples](api-examples.md).
 - [Branch process](branch-process.md) and [publication guidance](release/README.md).
 
-The running API implements health and database readiness. The integrated
-frontend demonstrates the proposed business journeys with a browser-local mock.
-Business implementation follows reviewed requirements and contract decisions.
+Live mode uses FastAPI and PostgreSQL for signup, profiles, tasks,
+applications, assignment, private evidence and simulated payment. The
+default Compose build uses the browser-local mock. Use the assessed tag to
+reproduce the Sprint 3 contract and `develop` for the current contract.
+[Contract reconciliation](contract-reconciliation.md)
 
 ## Historical evidence
 
