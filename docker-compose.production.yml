@@ -1,0 +1,89 @@
+# Standalone file. Do not layer on top of the development compose file.
+name: cuckoo-pilot
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: [postgres, -c, log_min_error_statement=panic, -c, log_parameter_max_length_on_error=0]
+    environment:
+      POSTGRES_USER: cuckoo
+      POSTGRES_DB: cuckoo
+      POSTGRES_PASSWORD: ${CUCKOO_DB_PASSWORD:?Set the database owner secret}
+    volumes:
+      - pilot_pgdata:/var/lib/postgresql/data
+    networks: [storage]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U cuckoo -d cuckoo]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: ./backend
+    command: [python, migrate.py]
+    environment:
+      CUCKOO_ORIGIN: ${CUCKOO_ORIGIN:?Set the canonical HTTPS origin}
+      CUCKOO_DB_PASSWORD: ${CUCKOO_DB_PASSWORD:?Set the database owner secret}
+      CUCKOO_APP_PASSWORD: ${CUCKOO_APP_PASSWORD:?Set a separate runtime secret}
+    networks: [storage]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [edge, storage]
+    environment:
+      DATABASE_URL: postgresql+psycopg://cuckoo_app:${CUCKOO_APP_PASSWORD:?Set a separate runtime secret}@db:5432/cuckoo
+      CUCKOO_ENV: production
+      CUCKOO_ORIGIN: ${CUCKOO_ORIGIN:?Set the canonical HTTPS origin}
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"]
+      interval: 3s
+      timeout: 6s
+      retries: 30
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        EDGE: production
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [edge]
+    ports:
+      - "${CUCKOO_HTTPS_PORT:-443}:8443"
+    volumes:
+      - type: bind
+        source: ${CUCKOO_TLS_DIR:?Set absolute path to TLS directory}
+        target: /etc/cuckoo/tls
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --no-check-certificate, -O, /dev/null, "https://127.0.0.1:8443/"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pilot_pgdata:
+networks:
+  edge:
+  storage:
+    internal: true

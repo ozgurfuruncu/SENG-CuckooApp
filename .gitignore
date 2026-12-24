@@ -22,3 +22,5 @@ coverage.xml
 .archive/
 .tools/
 .sprint1/
+
+/frontend/pilot-browser-results.xml

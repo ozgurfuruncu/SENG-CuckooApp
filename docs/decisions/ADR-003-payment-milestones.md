@@ -6,6 +6,8 @@ Record the final Product Owner, technical and QA acceptance in
 [#61](https://github.com/ozgurfuruncu/SENG-CuckooApp/issues/61).
 Amends: [ADR-002](ADR-002-mvp-boundary.md) ("payment state is simulated")
 
+The invitation pilot retires funding and freezes historical entries under [ADR-004](ADR-004-photo-pilot.md).
+
 ## Context / quality drivers
 
 The Sprint 3 MVP has a single "simulated hold" step and a matching

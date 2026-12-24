@@ -2,10 +2,23 @@
 
 SENG 321 · Team 5 · MIT
 
-Cuckoo is a marketplace for permitted vehicle photo-check tasks. Employers post
-tasks, select applicants, and review private photo evidence. Task takers apply
-and submit evidence through a Turkish web app. The workflow uses simulated payments.
-City, occupation, and skills are self-declared.
+**Reviewing this candidate?** Start with the [teammate walkthrough](docs/teammate-review.md)
+for Docker, invitations, profile registration, sign-in and the two-person demo.
+See the [course readiness assessment](docs/course-readiness.md) for the rubric,
+test results and outstanding review work. The [pilot requirements](docs/pilot-requirements.md)
+and [architecture diagrams](docs/diagrams/pilot.md) cover the current candidate.
+
+Cuckoo is a Turkish-first marketplace for local tasks. The invitation pilot supports
+permitted storefront, product and vehicle exterior photography in Ankara, İstanbul,
+İzmir, Bursa and Antalya. One email and password can serve two separately
+registered profiles sharing a name, city and photo. Select **Görev veren** to publish tasks or **Görev alan**
+to apply to other people's listings. Selected participants coordinate privately
+and share photographic evidence for review. Budgets are set by the creator.
+Cuckoo handles no payments. Profiles and skills are self-declared.
+
+See [ADR-004](docs/decisions/ADR-004-photo-pilot.md), [ADR-005](docs/decisions/ADR-005-shared-identity-and-revisions.md), the [pilot API](api/openapi.yaml)
+and the [operations guide](docs/pilot-operations.md). Read the [local verification record](docs/pilot-verification.md) before release. Course records below
+describe the previous sprint states.
 
 ## Project status
 
@@ -19,31 +32,21 @@ assessed version. `develop` is the Sprint 4 development baseline.
 | 3 | Live signup and profiles, task discovery and applications, assignment, private evidence and revisions, and simulated hold and release. Task takers choose a city at signup and can edit it in Profile. GitHub Actions verified the live browser workflow and the 50% backend unit-test coverage gate. | [Assessed version](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) · [Submission report](docs/submissions/sprint-3.md) |
 | 4 | In progress on `develop`. Simulated milestone payments, employer statistics, and the task creation, refresh, and payment display updates are integrated. My Applications, applicant names, cancellation, and task history are pending. | [Sprint 4 handoff](docs/sprint-4-handoff.md) · [Proposed assignments](docs/sprint-4-task-distribution.md) · [Milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
 
-The [Sprint 3 MVP](docs/specs/sprint-3-mvp.md) uses a single simulated hold.
-On `develop`, funding releases half the amount to the assigned task taker
-and approval releases the balance. [Payment decision and API changes](docs/decisions/ADR-003-payment-milestones.md)
+## Run the pilot locally
 
-## Run locally
-
-Start Docker Desktop with the Linux engine. From the repository root:
+Use Docker Desktop with the Linux engine. Choose a fresh project name and free
+ports. Never point a rehearsal at a valued development or production database.
+The application migrates the selected database automatically.
 
 ```sh
-docker compose up --build --wait
+docker compose -f docker-compose.yml -p cuckoo-course-review up --build -d --wait --wait-timeout 240
+docker compose -f docker-compose.yml -p cuckoo-course-review exec -T backend python -m app.identity.cli invite person@example.com
 ```
 
-This starts the API and PostgreSQL and builds the frontend in mock mode. The
-web app uses fictional browser data and includes a demo account picker.
-
-For the live API, set `VITE_IDENTITY_API=live` in the repository-root `.env` and
-rerun the command with `--build`. See [.env.example](.env.example) for configuration
-and the [development guide](docs/development.md) for demo and test commands.
-Use separate browser sessions for the employer and task taker.
-
-- Web app: http://localhost:5173
-- API health: http://localhost:8000/api/v1/health
-- API docs: http://localhost:8000/api/v1/docs
-
-Stop the stack with `docker compose down`. PostgreSQL data stays in its named volume.
+Open [the local app](http://127.0.0.1:5173) and sign up with that email and
+the one-time code. Use synthetic data locally. Stop the project with
+`docker compose -f docker-compose.yml -p cuckoo-course-review down`. The named database volume persists.
+For alternate ports and checks see [development](docs/development.md).
 
 ## Repository guide
 

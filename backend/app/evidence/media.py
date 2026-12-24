@@ -2,7 +2,8 @@ from contextlib import asynccontextmanager
 from typing import cast
 
 from fastapi import Request
-from PIL import Image
+from io import BytesIO
+from PIL import Image, ImageOps
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
@@ -82,28 +83,36 @@ async def read_evidence_form(request: Request):
 
     parser = EvidenceMultipartParser(
         request.headers, bounded_body(request),
-        max_files=MAX_PHOTOS, max_fields=2, max_part_size=MAX_NOTE_CHARS * 4,
+        max_files=MAX_PHOTOS, max_fields=MAX_PHOTOS + 3, max_part_size=MAX_NOTE_CHARS * 4,
     )
     try:
         form = await parser.parse()
-    except (MultiPartException, ClientDisconnect) as exc:
+    except (MultiPartException, ClientDisconnect, ValueError) as exc:
         raise invalid_form() from exc
     try:
         notes = form.get("notes")
+        if not isinstance(notes, str) or "\x00" in notes or len(notes) > MAX_NOTE_CHARS:
+            raise invalid_form()
+        notes = notes.strip()
         uploads = form.getlist("photos")
+        base = form.get("baseEvidenceId")
+        retained = form.getlist("retainedPhotoIds")
+        identifiers = retained if base is None else [base, *retained]
         if (
             not parser.finished
-            or not isinstance(notes, str)
-            or not MIN_NOTE_CHARS <= len(notes) <= MAX_NOTE_CHARS
+            or len(notes) < MIN_NOTE_CHARS
             or form.get("permissionConfirmed") != "true"
-            or not 1 <= len(uploads) <= MAX_PHOTOS
-            or len(form.multi_items()) != len(uploads) + 2
+            or not 1 <= len(uploads) + len(retained) <= MAX_PHOTOS
+            or (retained and base is None)
+            or any(not isinstance(key, str) or not key or "\x00" in key for key in identifiers)
+            or len(set(retained)) != len(retained)
+            or len(form.multi_items()) != len(uploads) + len(identifiers) + 2
         ):
             raise invalid_form()
         for upload in uploads:
             if not isinstance(upload, UploadFile) or upload.size is None or not 0 < upload.size <= MAX_PHOTO_BYTES:
                 raise invalid_form()
-        yield notes, cast(list[UploadFile], uploads)
+        yield notes, cast(list[UploadFile], uploads), base, cast(list[str], retained)
     finally:
         await form.close()
 
@@ -111,13 +120,22 @@ async def read_evidence_form(request: Request):
 def validate_photo(upload: UploadFile) -> PhotoMediaType:
     try:
         with Image.open(upload.file, formats=list(MEDIA_TYPES)) as image:
-            if Image.MAX_IMAGE_PIXELS is not None and image.width * image.height > Image.MAX_IMAGE_PIXELS:
+            if image.width * image.height > 25_000_000 or getattr(image, "is_animated", False):
                 raise invalid_form()
             media_type = MEDIA_TYPES[image.format]
             image.verify()
         upload.file.seek(0)
         with Image.open(upload.file, formats=list(MEDIA_TYPES)) as image:
-            image.load()
+            # Re-encode the oriented pixels without EXIF, GPS, PNG text or appended data.
+            clean = ImageOps.exif_transpose(image).convert("RGBA" if media_type == "image/png" else "RGB")
+            clean.info.clear()
+            output = BytesIO()
+            clean.save(output, format=image.format, quality=92)
+            if output.tell() > MAX_PHOTO_BYTES:
+                raise invalid_form()
+        upload.file.seek(0)
+        upload.file.truncate()
+        upload.file.write(output.getbuffer())
     except (Image.DecompressionBombError, EOFError, OSError, SyntaxError, ValueError) as exc:
         raise invalid_form() from exc
     upload.file.seek(0)

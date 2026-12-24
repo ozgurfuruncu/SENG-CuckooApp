@@ -60,6 +60,7 @@ jobs:
           exit 1
       - name: Run backend tests with coverage
         env:
+          CUCKOO_ACCEPTANCE_DATABASE_URL: postgresql+psycopg://cuckoo:cuckoo-test-only@localhost:5432/cuckoo_acceptance
           CUCKOO_MVP_API_URL: http://127.0.0.1:8000/api/v1/
         run: |
           python -m pytest \
@@ -157,13 +158,13 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Verify the full Sprint 3 journey in a live browser
+      - name: Verify the invitation-only pilot on desktop and mobile
         env:
-          VITE_IDENTITY_API: live
           CUCKOO_WEB_URL: http://127.0.0.1:5173
-          PLAYWRIGHT_JUNIT_OUTPUT_FILE: sprint3-browser-results.xml
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: pilot-browser-results.xml
         run: |
           project="cuckoo-acceptance-${{ github.run_id }}-${{ github.run_attempt }}"
+          export PILOT_PROJECT="$project"
           trap 'docker compose -p "$project" down --volumes' EXIT
           docker compose -p "$project" up -d --build --wait
           (cd frontend && npx playwright test --config playwright.acceptance.config.ts --reporter=line,junit)
@@ -171,6 +172,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sprint3-browser-report
-          path: frontend/sprint3-browser-results.xml
+          name: pilot-browser-report
+          path: frontend/pilot-browser-results.xml
           if-no-files-found: ignore

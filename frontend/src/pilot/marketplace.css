@@ -1,0 +1,17 @@
+.money-entry { position: relative }
+.money-entry > span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.money-field .money-entry input[name] {
+  padding-right: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-field [role="alert"] { color: var(--danger) }
+.listing.creator #filters:not(.expanded) { display: none }

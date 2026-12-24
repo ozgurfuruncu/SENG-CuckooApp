@@ -1,155 +1,83 @@
-import {
-  Link,
-  Outlet,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from "@tanstack/react-router";
-import { AuthScreen } from "./components/cuckoo/auth-screen";
-import {
-  EvidenceReview,
-  SubmitEvidence,
-  TaskCompleted,
-} from "./components/cuckoo/evidence-screens";
-import {
-  CreateTaskScreen,
-  ProfileScreen,
-} from "./components/cuckoo/form-screens";
-import {
-  EmployerDashboard,
-  FindTasks,
-  TakerDashboard,
-} from "./components/cuckoo/list-screens";
-import { TaskDetails } from "./components/cuckoo/task-screens";
-import { Welcome } from "./components/cuckoo/welcome-screen";
-import { LiveSessionProvider } from "./components/cuckoo/live-session";
-import { DemoProvider } from "./mock/store";
+import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Home } from "./pilot/Home";
+import { Account, RegisterProfile, returnPath } from "./pilot/Account";
+import { Shell, SwitchWorkspace } from "./pilot/Shell";
+import { landing, requiredRole, SessionProvider, useSession } from "./pilot/client";
+import { Applications, Listings } from "./pilot/Lists";
+import { TaskForm } from "./pilot/TaskForm";
+import { TaskView } from "./pilot/TaskView";
+import { Messages } from "./pilot/Messages";
 
-const rootRoute = createRootRoute({
-  component: () => (
-    <DemoProvider>
-      <LiveSessionProvider>
-        <Outlet />
-      </LiveSessionProvider>
-    </DemoProvider>
-  ),
-  notFoundComponent: () => (
-    <main className="mx-auto max-w-lg space-y-4 px-6 py-12">
-      <h1 className="text-2xl font-bold">Sayfa bulunamadı</h1>
-      <Link to="/" className="text-primary underline">
-        Ana sayfaya dön
-      </Link>
-    </main>
-  ),
-});
-
-const welcome = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/",
-  component: Welcome,
-});
-const signIn = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/signin",
-  component: AuthScreen,
-});
-const signUp = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/signup",
-  component: () => <AuthScreen signup />,
-});
-const employer = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer",
-  component: EmployerDashboard,
-});
-const employerProfile = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer/profile",
-  component: () => <ProfileScreen role="EMPLOYER" />,
-});
-const createTask = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer/tasks/new",
-  component: CreateTaskScreen,
-});
-const employerTask = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer/tasks/$taskId",
-  component: function EmployerTaskPage() {
-    const { taskId } = employerTask.useParams();
-    return <TaskDetails taskId={taskId} role="EMPLOYER" />;
-  },
-});
-const reviewTask = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer/tasks/$taskId/review",
-  component: function ReviewTaskPage() {
-    const { taskId } = reviewTask.useParams();
-    return <EvidenceReview taskId={taskId} />;
-  },
-});
-const completedTask = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/employer/tasks/$taskId/completed",
-  component: function CompletedTaskPage() {
-    const { taskId } = completedTask.useParams();
-    return <TaskCompleted taskId={taskId} />;
-  },
-});
-const taker = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/taker",
-  component: TakerDashboard,
-});
-const takerProfile = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/taker/profile",
-  component: () => <ProfileScreen role="TASK_TAKER" />,
-});
-const findTasks = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/taker/find",
-  component: FindTasks,
-});
-const takerTask = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/taker/tasks/$taskId",
-  component: function TakerTaskPage() {
-    const { taskId } = takerTask.useParams();
-    return <TaskDetails taskId={taskId} role="TASK_TAKER" />;
-  },
-});
-const submitEvidence = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/taker/tasks/$taskId/evidence",
-  component: function SubmitEvidencePage() {
-    const { taskId } = submitEvidence.useParams();
-    return <SubmitEvidence taskId={taskId} />;
-  },
-});
-
-export const router = createRouter({
-  routeTree: rootRoute.addChildren([
-    welcome,
-    signIn,
-    signUp,
-    employer,
-    employerProfile,
-    createTask,
-    employerTask,
-    reviewTask,
-    completedTask,
-    taker,
-    takerProfile,
-    findTasks,
-    takerTask,
-    submitEvidence,
-  ]),
-});
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
+function Redirect({ to }: { to: string }) {
+  useEffect(() => location.replace(to), [to]);
+  return (
+    <p role="status" className="page">
+      Yönlendiriliyor…
+    </p>
+  );
 }
+function Screen() {
+  const { profile, activeRole, registeredRoles } = useSession();
+  const [page, id, action] = location.pathname.slice(1).split("/");
+  if (!page) return activeRole ? <Redirect to={landing(activeRole)} /> : <Home />;
+  if (page === "employer" || page === "taker") {
+    const target =
+      id === "profile"
+        ? "/profile"
+        : id === "find"
+          ? "/tasks"
+          : id === "tasks" && action && /^[a-z0-9-]+$/i.test(action)
+            ? action === "new"
+              ? "/create"
+              : "/tasks/" + action
+            : page === "employer"
+              ? "/mine"
+              : "/mine?scope=assigned";
+    return <Redirect to={target} />;
+  }
+  if (["signin", "signup", "recover"].includes(page)) return <Account page={page} />;
+  if (!profile)
+    return <Redirect to={"/signin?next=" + encodeURIComponent(location.pathname + location.search)} />;
+  const required = requiredRole(location.pathname + location.search);
+  if (required && activeRole !== required) return <SwitchWorkspace role={required} />;
+  if (page === "profile" && id === "new") {
+    const target = activeRole === "CREATE" ? "TAKE" : "CREATE";
+    if (activeRole && registeredRoles.includes(target)) {
+      const next = returnPath();
+      const resume = next && (requiredRole(next) === activeRole || /^\/tasks\/[a-z0-9-]+(?:[?#]|$)/i.test(next));
+      return <Redirect to={resume ? next : landing(activeRole)} />;
+    }
+    return <RegisterProfile role={target} />;
+  }
+  if (page === "profile") return <Account page="profile" />;
+  if (page === "create") return <TaskForm />;
+  if (page === "tasks" && !id) return <Listings />;
+  if (page === "mine") return <Listings mine />;
+  if (page === "applications") return <Applications />;
+  if (page === "messages") return <Messages id={id} />;
+  if (page === "tasks" && id && /^[a-z0-9-]+$/i.test(id))
+    return <TaskView id={id} edit={action === "edit"} />;
+  return (
+    <div className="page">
+      <h1>Sayfa bulunamadı</h1>
+      <a className="link" href="/">
+        Ana sayfaya dön
+      </a>
+    </div>
+  );
+}
+const root = createRootRoute({
+  component: () => (
+    <SessionProvider>
+      <Shell>
+        <Screen />
+      </Shell>
+    </SessionProvider>
+  ),
+});
+const routeTree = root.addChildren([
+  createRoute({ getParentRoute: () => root, path: "/" }),
+  createRoute({ getParentRoute: () => root, path: "$" }),
+]);
+export const router = createRouter({ routeTree });
