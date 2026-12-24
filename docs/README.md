@@ -1,5 +1,7 @@
 # Cuckoo documentation
 
+Start with the [final course index](submissions/final.md) for the reviewed scope, role owners, GitHub reconciliation, automated test report and technical debt.
+
 For this pilot candidate, start with [teammate setup and account review](teammate-review.md)
 and the [course readiness assessment](course-readiness.md). Review the
 [current requirements](pilot-requirements.md) and [pilot diagrams](diagrams/pilot.md)

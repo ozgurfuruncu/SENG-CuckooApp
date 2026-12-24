@@ -2,6 +2,8 @@
 
 SENG 321 · Team 5 · MIT
 
+[Final course candidate](docs/submissions/final.md) · [Integration and browser report](docs/evidence/final-tests.md) · [Technical debt](docs/evidence/final-sonar.md)
+
 **Reviewing this candidate?** Start with the [teammate walkthrough](docs/teammate-review.md)
 for Docker, invitations, profile registration, sign-in and the two-person demo.
 See the [course readiness assessment](docs/course-readiness.md) for the rubric,

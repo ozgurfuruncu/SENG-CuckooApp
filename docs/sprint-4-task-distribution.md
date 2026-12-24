@@ -1,5 +1,7 @@
 # Sprint 4 task distribution (proposed)
 
+**25 December update** · The [final course record](submissions/final.md) maps the six responsibility lanes to the reviewed pilot and links individual work. The original proposal below describes the earlier payment contract.
+
 **20 December 2026 · Proposal for team confirmation at Sprint 4 kickoff**
 
 This splits the Sprint 4 carryover across all six team members. The order and

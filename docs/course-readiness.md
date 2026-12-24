@@ -1,5 +1,8 @@
 # Cuckoo · Team 5 course readiness
 
+**25 December 2026 · [Final candidate and evidence](submissions/final.md)**
+
+The team reports completing the local review. [PR #71](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71) carries the candidate. The [Actions report](evidence/final-tests.md), [SonarQube analysis](evidence/final-sonar.md), [upgrade results](evidence/final-upgrade.md) and issue decisions in the index supersede the earlier pending items below. Protected integration, promotion, tag verification and the human course deliverables remain separate.
 **23 December 2026 · Current review candidate · API 0.6.0 · Alembic 0012_revisions**
 
 Start with the [team walkthrough](teammate-review.md), [profile and revision decisions](decisions/ADR-005-shared-identity-and-revisions.md) and [verification record](pilot-verification.md). The candidate passed 165 backend tests, 39 frontend tests, 7 contract checks and 16 browser cases locally. The production Compose rehearsal used local HTTPS. Teammate review, remote checks and the course evidence items below still need completion before submission. The following baseline predates the shared identity and correction changes.

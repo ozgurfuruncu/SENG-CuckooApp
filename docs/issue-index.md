@@ -1,5 +1,7 @@
 # Issue traceability
 
+The [final candidate reconciliation](submissions/final.md#reconciled-acceptance-criteria) links the December 25 decisions on #60, #11 and #61. Earlier issue states remain historical evidence.
+
 Sprint 1 repository closeout is complete at the reviewed and tested
 [sprint-1 baseline](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-1),
 commit `39dccc7`. Existing
