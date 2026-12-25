@@ -4,7 +4,12 @@
 
 [Repository](https://github.com/ozgurfuruncu/SENG-CuckooApp) · [Implementation 2ad335b](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/2ad335bf08c39e29c7288d75bcfc9e17ed1cd8da) · [Integration PR #71](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71) · [Test report](../evidence/final-tests.md) · [SonarQube report](../evidence/final-sonar.md) · [Upgrade evidence](../evidence/final-upgrade.md)
 
-**Candidate pending protected integration.** API 0.6.0 and Alembic 0012. The assessed tag is pending the reviewed promotion to main and successful checks on that revision. Earlier tags remain fixed. Use the implementation link to reproduce the tested source and the PR for the latest evidence changes.
+**Integrated into develop on 25 December 2026 UTC.** API 0.6.0 and Alembic 0012. Promotion to main and the assessed tag are pending. See the [requirements and contribution record](final-traceability.md).
+
+## Integration evidence
+
+- **Review.** On [81e7631](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/81e7631ca9d629d0cb6390edaf3b188d2510915d), Jumanah recorded [QA findings](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6508534510) and [approved](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6508550039). Elif [approved integration into develop](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6510382475) for the budget-only pilot. Final acceptance of ADR-003 remains separate and pending.
+- **Merge.** After [PR checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51668637888), Elif merged #71 at [d931fae](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/d931fae7e08b11858db370118596d688554ae3ab). All five [post-merge checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51848774101) passed. The merged tree matches the reviewed tree.
 
 ## One-command demonstration
 
@@ -54,4 +59,4 @@ The technical lead confirmed on 25 December that the reviewed application govern
 
 Elif explains permission and budget scope. Aslı follows a requirement to its issue and test. Emir starts Compose and explains the two-database restore. Özgür demonstrates the role journeys. Emmanuel explains assignment races and versioned evidence. Jumanah shows a denied request and the difference between unit coverage and end-to-end results. Discuss why the initial SonarQube gate evaluated no conditions and why predictable development credentials keep this stack local.
 
-Use the [protected branch process](../branch-process.md). Review the latest PR head and five required checks, then verify the merged develop revision. Promote via a reviewed develop-to-main PR. Verify main CI and compare the assessed source with the analyzed tree, repeating analysis if it changed. Publish and verify a new annotated sprint tag only on the approved commit. Record the actual promotion, checks, review and tag links in the submission receipt. The in-class demonstration, defense and individual peer assessment remain human deliverables.
+Use the [protected branch process](../branch-process.md). Promote via a reviewed develop-to-main PR. Verify main CI and compare the assessed source with the analyzed tree, repeating analysis if it changed. Publish and verify a new annotated sprint tag only on the approved commit. Record the actual promotion, checks, review and tag links in the submission receipt. The in-class demonstration, defense and individual peer assessment remain human deliverables.
