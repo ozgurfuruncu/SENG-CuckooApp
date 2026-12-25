@@ -1,0 +1,147 @@
+{
+  "project": "cuckoo-final",
+  "analysis": {
+    "key": "0a49ea64-ea43-4358-a21c-5b2c9757c4ae",
+    "date": "2026-12-24T21:11:54+0000",
+    "events": [
+      {
+        "key": "b7440a06-f241-4d7c-bd68-73eed20f362f",
+        "category": "SQ_UPGRADE",
+        "name": "26.12.0.136340"
+      },
+      {
+        "key": "d37b1f50-5c9f-418d-83b1-e5de046731c9",
+        "category": "VERSION",
+        "name": "0.6.0"
+      }
+    ],
+    "projectVersion": "0.6.0",
+    "manualNewCodePeriodBaseline": false,
+    "revision": "2ad335bf08c39e29c7288d75bcfc9e17ed1cd8da",
+    "detectedCI": "undetected"
+  },
+  "gate": {
+    "status": "OK",
+    "conditions": [],
+    "ignoredConditions": false,
+    "caycStatus": "compliant"
+  },
+  "metrics": {
+    "reliability_rating": "3.0",
+    "code_smells": "3",
+    "duplicated_lines_density": "0.0",
+    "security_rating": "5.0",
+    "sqale_debt_ratio": "0.0",
+    "security_hotspots": "0",
+    "sqale_index": "15",
+    "sqale_rating": "1.0",
+    "alert_status": "OK",
+    "bugs": "6",
+    "duplicated_blocks": "0",
+    "ncloc": "6774",
+    "files": "64",
+    "vulnerabilities": "2"
+  },
+  "total": 11,
+  "findings": [
+    {
+      "rule": "secrets:S6698",
+      "type": "VULNERABILITY",
+      "severity": "BLOCKER",
+      "component": "cuckoo-final:backend/app/foundation/database.py",
+      "line": 9,
+      "message": "Make sure this PostgreSQL password gets changed and removed from the code.",
+      "effort": "30min"
+    },
+    {
+      "rule": "secrets:S6698",
+      "type": "VULNERABILITY",
+      "severity": "BLOCKER",
+      "component": "cuckoo-final:docker-compose.yml",
+      "line": 20,
+      "message": "Make sure this PostgreSQL password gets changed and removed from the code.",
+      "effort": "30min"
+    },
+    {
+      "rule": "typescript:S9379",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 288,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 529,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 530,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Evidence.tsx",
+      "line": 209,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Messages.tsx",
+      "line": 183,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    },
+    {
+      "rule": "typescript:S9379",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/ProfileDetails.tsx",
+      "line": 77,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min"
+    },
+    {
+      "rule": "typescript:S6848",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Shell.tsx",
+      "line": 94,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/TaskView.tsx",
+      "line": 209,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/shared.tsx",
+      "line": 150,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min"
+    }
+  ]
+}

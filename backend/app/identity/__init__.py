@@ -1,1 +1,1 @@
-"""Identity/profile boundary. Business implementation follows reviewed US-01/02."""
+"""Invitation-only accounts, profiles and revocable browser sessions."""

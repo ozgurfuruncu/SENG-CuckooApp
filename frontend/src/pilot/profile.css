@@ -1,0 +1,42 @@
+.skill-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  gap: 8px;
+}
+.skill-editor .link { gap: 6px; min-height: 36px; font-size: .9rem }
+.skill-chip, .profile-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--brand);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  font-weight: 560;
+}
+.profile-tag { padding: 6px 12px }
+.skill-chip { padding-left: 12px }
+.skill-chip button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex: none;
+}
+.skill-chip button:hover { background: var(--surface); color: var(--danger) }
+.skill-editor + .row input { flex: 1 1 165px }
+.shared-choices label {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.shared-choices label:has(:checked) { border-color: var(--brand); background: var(--soft) }
+.shared-choices label > span { flex: 1 1 120px }

@@ -1,12 +1,13 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ProblemBody(BaseModel):
     title: str
     status: int
     code: str
+    invalidFields: list[str] = Field(default_factory=list)
 
 
 class Problem(Exception):
@@ -19,7 +20,7 @@ class Problem(Exception):
 async def problem_response(_request: Request, problem: Problem) -> JSONResponse:
     return JSONResponse(
         status_code=problem.body.status,
-        content=problem.body.model_dump(),
+        content=problem.body.model_dump(exclude_defaults=True),
         media_type="application/problem+json",
         headers=problem.headers,
     )

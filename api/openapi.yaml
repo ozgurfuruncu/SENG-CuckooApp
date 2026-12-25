@@ -1,718 +1,2057 @@
 openapi: 3.1.0
 info:
   title: Cuckoo API
-  version: 0.3.0-draft
-  description: >
-    Sprint 1 contract for a bounded local-task workflow. For the first
-    release, only VEHICLE_PHOTO_CHECK is supported. Payments follow the
-    milestone flow of ADR-003 through a replaceable provider; the MVP provider
-    is SIMULATED, so no real funds, escrow, vehicle custody, professional
-    inspection or legal agency are provided. This contract is the Sprint 1 API baseline; later changes require reviewed version control.
+  version: 0.6.0
+  description: ADR-004 invitation-only photography pilot. Budget only. No payment processing. For authenticated
+    writes send X-CSRF-Token from the session in memory, and a matching Origin. Production requires HTTPS.
+    Choose activeRole at signup and sign-in. CREATE permits publishing, editing, deletion, cancellation,
+    applicant management, assignment and reviews. TAKE permits applying, withdrawal, personal applications
+    and submitting evidence. Role checks supplement task ownership, assignment and status rules.
+    An invited signup creates one role profile. Register another via /auth/profiles from the existing session.
+    Sign-in and role switching require a registered profile. Name, city and avatar are shared.
+    ADR-005 keeps introductions and inboxes role-specific. Only TAKE has skills, occupation and preferences.
+    Task reads retain their relationship checks. Messages require the active role of the participant.
 servers:
-  - url: http://localhost:8000/api/v1
-    description: Local development API
-tags:
-  - name: System
-  - name: Authentication
-  - name: Profiles
-  - name: Tasks
-  - name: Applications
-  - name: Evidence
-  - name: Task reviews
-  - name: Payments
+  - url: /api/v1
 security:
-  - BearerAuth: []
+  - Session: []
 paths:
   /health:
     get:
-      tags: [System]
+      tags:
+        - System
       security: []
       operationId: getHealth
       summary: Check API and database readiness
       description: Bootstrap readiness only. No credentials or database error details are returned.
       responses:
-        '200':
+        "200":
           description: API and database are ready
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/HealthResponse'}
-        '503':
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
           description: Database unavailable
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/HealthUnavailable'}
+              schema:
+                $ref: "#/components/schemas/HealthUnavailable"
   /auth/register:
     post:
-      tags: [Authentication]
-      security: []
       operationId: registerUser
-      summary: Create an account with an initial role
-      description: >-
-        Task takers must declare an operating city at registration. For employers
-        it is optional. Supplied cities are trimmed before the 2–100 character check.
+      summary: Redeem a single-use invitation
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegisterRequest'
+              $ref: "#/components/schemas/RegisterRequest"
       responses:
-        '201':
-          description: Account created
+        "201":
+          description: Redeem a single-use invitation
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /auth/login:
     post:
-      tags: [Authentication]
-      security: []
       operationId: createSession
-      summary: Authenticate a user for the demo platform
+      summary: Sign in
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/LoginRequest"
       responses:
-        '200':
-          description: Authentication successful
+        "200":
+          description: Sign in
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AccessToken'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/profiles:
+    post:
+      operationId: registerRoleProfile
+      summary: Register and activate an additional role profile for the authenticated identity
+      description: Reuse shared name and city. Adding TAKE requires a nonempty CREATE introduction. Missing prerequisites return 409 PROFILE_INCOMPLETE. Direct invited TAKE signup is unchanged.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleRegistration"
+      responses:
+        "201":
+          description: New role profile and rotated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/role:
+    post:
+      operationId: switchRole
+      summary: Switch the current browser session's active role without extending its lifetime
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleChange"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/recover:
+    post:
+      operationId: recoverPassword
+      summary: Redeem recovery link and invalidate sessions
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  writeOnly: true
+      responses:
+        "204":
+          description: Redeem recovery link and invalidate sessions
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/session:
+    get:
+      operationId: getSession
+      summary: Restore browser session
+      responses:
+        "200":
+          description: Restore browser session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke current session
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Revoke current session
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Renew idle timeout within absolute expiry
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Renew idle timeout within absolute expiry
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /me:
     get:
-      tags: [Profiles]
       operationId: getMyProfile
-      summary: Get authenticated user profile
+      summary: Read own profile
       responses:
-        '200':
-          description: Current profile
+        "200":
+          description: Read own profile
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
-        '401': {$ref: '#/components/responses/Unauthorized'}
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
     patch:
-      tags: [Profiles]
       operationId: updateMyProfile
-      summary: Update operating city and optional self-declared attributes
-      description: >-
-        Both supported roles update only their own self-declared profile. Omitted
-        fields keep their values. Null clears nullable fields and an empty skills
-        array clears skills. The operating city is trimmed before validation.
+      summary: Update own profile
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProfileUpdate'
+              $ref: "#/components/schemas/ProfileUpdate"
       responses:
-        '200':
-          description: Updated profile
+        "200":
+          description: Update own profile
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-  /me/payment-stats:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /me/avatar:
     get:
-      tags: [Payments]
-      operationId: getEmployerPaymentStats
-      summary: Get payment totals for the authenticated employer's own tasks
-      description: >
-        EMPLOYER only; a TASK_TAKER receives 403. Totals are computed from the
-        payment ledger of tasks the caller owns. Amounts are in TRY.
-      responses:
-        '200':
-          description: Employer payment stats
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/EmployerPaymentStats'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-  /tasks:
-    get:
-      tags: [Tasks]
-      operationId: listTasks
-      summary: Browse tasks by city and supported category
-      description: >-
-        Employers see their own tasks. Task takers see open listings and tasks
-        assigned to them. Provided filters are combined. City matching trims
-        surrounding whitespace and is case-insensitive. Omitting status keeps
-        all statuses visible to the caller under these rules.
+      operationId: getMyAvatar
+      summary: Read own avatar
       parameters:
         - in: query
-          name: city
-          required: false
-          schema: {type: string}
-        - in: query
-          name: category
-          required: false
-          schema: {$ref: '#/components/schemas/TaskCategory'}
-        - in: query
-          name: status
-          required: false
-          schema: {$ref: '#/components/schemas/TaskStatus'}
+          name: identitySource
+          description: Preview one of the account holder's conflicting legacy profile photos during reconciliation.
+          schema:
+            $ref: "#/components/schemas/ActiveRole"
       responses:
-        '200':
-          description: Filtered task collection
+        "200":
+          description: Read own avatar
           content:
-            application/json:
+            image/jpeg:
               schema:
-                type: array
-                items: {$ref: '#/components/schemas/Task'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-    post:
-      tags: [Tasks]
-      operationId: createTask
-      summary: Create a bounded vehicle photo-check task
-      description: >-
-        Only EMPLOYER accounts may create tasks. The authenticated employer owns
-        the task. Initial status is OPEN, payment status is NOT_FUNDED
-        and assignedWorkerId is null. Required text contains a non-whitespace
-        character. Unknown request fields are ignored. Client-supplied ownership
-        or lifecycle fields cannot override server-owned values.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/NewTask'}
-      responses:
-        '201':
-          description: Task created in OPEN state
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Task'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-  /tasks/{taskId}:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    get:
-      tags: [Tasks]
-      operationId: getTask
-      summary: Get a task with role-appropriate information
-      description: >-
-        The owning employer can read the task. A task taker can read an open
-        task or a task assigned to them. Other authenticated callers receive
-        403. Task responses contain no application notes or evidence content.
-      responses:
-        '200':
-          description: Task retrieved
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Task'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-  /tasks/{taskId}/applications:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    post:
-      tags: [Applications]
-      operationId: applyForTask
-      summary: Submit an application to an open task
-      description: >
-        Only TASK_TAKER accounts may apply; the same user cannot apply twice
-        to the same task. An employer cannot apply to their own task. The task
-        taker must have declared a nonblank operating city. The task may be in
-        another city. Missing city or invalid note returns 400. Wrong role or
-        own-task application returns 403. A missing task returns 404. An existing
-        application or a task outside OPEN returns 409.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                note: {type: string, maxLength: 500}
-      responses:
-        '201':
-          description: Application created
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/TaskApplication'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-    get:
-      tags: [Applications]
-      operationId: listTaskApplications
-      summary: List applicants for a task (employer only)
-      description: Only the task-owning employer may list applications.
-      responses:
-        '200':
-          description: Applications visible to the task employer
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/TaskApplication'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-  /tasks/{taskId}/assignment:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    post:
-      tags: [Applications]
-      operationId: assignTask
-      summary: Employer selects exactly one applicant
-      description: >-
-        The task-owning employer selects an application for an OPEN task. A
-        missing task or an application absent from that task returns 404. The
-        assignment is atomic. Repeated or competing assignments return 409
-        after the first succeeds. Unselected applications remain stored.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [applicationId]
-              properties:
-                applicationId: {type: string, example: APP-012}
-      responses:
-        '200':
-          description: Task becomes ASSIGNED
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Task'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-  /tasks/{taskId}/payment:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    post:
-      tags: [Payments]
-      operationId: fundTaskPayment
-      summary: Employer funds the full price and releases the first half to the taker
-      description: >
-        Only the task-owning employer may fund, while the task is ASSIGNED and
-        NOT_FUNDED. In one transaction the provider charges the full
-        proposedCompensation, pays floor(total/2) to the assigned taker and the
-        payment status becomes FIRST_HALF_RELEASED; the remainder stays held
-        until approval. Funding an ineligible task returns 409
-        PAYMENT_FUNDING_CONFLICT. A provider failure changes nothing and
-        returns 502 PAYMENT_PROVIDER_ERROR. The MVP provider is SIMULATED and
-        moves no money.
-      responses:
-        '200':
-          description: Task funded and first half released
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/TaskPayment'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '502': {$ref: '#/components/responses/ProviderError'}
-  /tasks/{taskId}/evidence:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    post:
-      tags: [Evidence]
-      operationId: submitTaskEvidence
-      summary: Assigned task taker uploads permitted task evidence
-      description: >
-        Only the assigned task taker may upload, while ASSIGNED or
-        REVISION_REQUESTED with FIRST_HALF_RELEASED payment. Each valid upload
-        moves the task to EVIDENCE_SUBMITTED while the second half stays held. Duplicate or
-        ineligible submissions return 409 EVIDENCE_SUBMISSION_CONFLICT.
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    put:
+      operationId: putAvatar
+      summary: Replace avatar
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [photos, notes, permissionConfirmed]
+              required:
+                - photo
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Replace avatar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteAvatar
+      summary: Remove avatar
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Remove avatar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /profiles/{userId}/avatar:
+    get:
+      operationId: getAvatar
+      summary: Retrieve authorized avatar
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retrieve authorized avatar
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks:
+    get:
+      operationId: listTasks
+      summary: List authorized tasks with combined filters
+      parameters:
+        - in: query
+          name: scope
+          schema:
+            type: string
+            enum:
+              - discover
+              - created
+              - assigned
+          required: false
+        - in: query
+          name: city
+          schema:
+            $ref: "#/components/schemas/City"
+          required: false
+        - in: query
+          name: category
+          schema:
+            $ref: "#/components/schemas/TaskCategory"
+          required: false
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/TaskStatus"
+          required: false
+        - in: query
+          name: minBudgetKurus
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 10000000
+          required: false
+        - in: query
+          name: maxBudgetKurus
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 10000000
+          required: false
+        - in: query
+          name: sort
+          description: Defaults to newest. Activity is available only for scope=created and orders by latest lifecycle activity, then creation time descending and task ID ascending. Messages do not change that order.
+          schema:
+            type: string
+            enum:
+              - newest
+              - deadline
+              - activity
+          required: false
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+          required: false
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+          required: false
+      responses:
+        "200":
+          description: List authorized tasks with combined filters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    post:
+      operationId: createTask
+      summary: Publish permitted photo task
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTask"
+      responses:
+        "201":
+          description: Publish permitted photo task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}:
+    get:
+      operationId: getTask
+      summary: Read task as a permitted viewer
+      description: Owners and assigned participants can view their tasks. Other accounts can view open pilot listings. Once the deadline passes, only existing applicants retain listing access until the task closes.
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read task as a permitted viewer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    patch:
+      operationId: updateTask
+      summary: Edit before any applications
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - description
+                - city
+                - category
+                - budgetKurus
+                - requiredEvidence
+                - permissionConfirmed
+                - version
+              properties:
+                title:
+                  type: string
+                  minLength: 5
+                  maxLength: 150
+                  pattern: \S
+                description:
+                  type: string
+                  minLength: 20
+                  maxLength: 2000
+                  pattern: \S
+                city:
+                  $ref: "#/components/schemas/City"
+                category:
+                  $ref: "#/components/schemas/TaskCategory"
+                budgetKurus:
+                  type: integer
+                  minimum: 100
+                  maximum: 10000000
+                requiredEvidence:
+                  type: string
+                  maxLength: 1000
+                  pattern: \S
+                  example: Four exterior photographs and visible-condition notes
+                permissionConfirmed:
+                  type: boolean
+                  const: true
+                  description: Employer confirms owner/location permission must be secured
+                requestedBy:
+                  type:
+                    - string
+                    - "null"
+                  format: date-time
+                  description: Optional requested completion deadline
+                privateInstructions:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 1000
+                version:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Edit before any applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteTask
+      summary: Delete open task with no applications
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: version
+          schema:
+            type: integer
+            minimum: 1
+          required: true
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Delete open task with no applications
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/cancel:
+    post:
+      operationId: cancelTask
+      summary: Cancel before first submission
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        "200":
+          description: Cancel before first submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/history:
+    get:
+      operationId: getTaskHistory
+      summary: Read sanitized participant timeline
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read sanitized participant timeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskEvent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/applications:
+    post:
+      operationId: applyForTask
+      summary: Apply once to another user’s open task
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - version
+              properties:
+                note:
+                  type: string
+                  minLength: 0
+                  maxLength: 500
+                version:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Apply once to another user’s open task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskApplication"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    get:
+      operationId: listTaskApplications
+      summary: Read applicants as creator
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Read applicants as creator
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskApplication"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/applications/{applicationId}/withdraw:
+    post:
+      operationId: withdrawApplication
+      summary: Withdraw own pending application
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: applicationId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Withdraw own pending application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskApplication"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/assignment:
+    post:
+      operationId: assignTask
+      summary: Select one pending application
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - applicationId
+              properties:
+                applicationId:
+                  type: string
+      responses:
+        "200":
+          description: Select one pending application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /me/applications:
+    get:
+      operationId: listMyApplications
+      summary: View personal applications and safe task summaries
+      responses:
+        "200":
+          description: View personal applications and safe task summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskApplication"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/evidence:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+    post:
+      tags:
+        - Evidence
+      operationId: submitTaskEvidence
+      summary: Submit private evidence after assignment
+      description: Initial upload requires photos. In REVISION_REQUESTED send the latest baseEvidenceId and optionally repeat retainedPhotoIds for photos in that version. One to five retained and new photos in total. Each revision returns a new version id in the same submission.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - notes
+                - permissionConfirmed
+              anyOf:
+                - required: [photos]
+                - required: [baseEvidenceId, retainedPhotoIds]
               additionalProperties: false
               properties:
+                baseEvidenceId:
+                  type: string
+                  minLength: 1
+                retainedPhotoIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  uniqueItems: true
+                  items:
+                    type: string
                 photos:
                   type: array
                   minItems: 1
                   maxItems: 5
                   description: Decodable JPEG or PNG, up to 10 MiB per photo and 50 MiB of image bytes per submission.
-                  items: {type: string, format: binary}
-                notes: {type: string, minLength: 10, maxLength: 2000}
-                permissionConfirmed: {type: boolean, const: true, description: The task taker confirms the required owner and location permission was obtained. Send the multipart field as true.}
+                  items:
+                    type: string
+                    format: binary
+                notes:
+                  type: string
+                  minLength: 10
+                  maxLength: 2000
+                permissionConfirmed:
+                  type: boolean
+                  const: true
+                  description: The task taker confirms the required owner and location permission was obtained. Send the
+                    multipart field as true.
       responses:
-        '201':
+        "201":
           description: Evidence submission recorded
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/EvidenceSubmission'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
+              schema:
+                $ref: "#/components/schemas/EvidenceSubmission"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
     get:
-      tags: [Evidence]
+      tags:
+        - Evidence
       operationId: listTaskEvidence
       summary: List evidence metadata for an authorized task participant
-      description: >
-        The task owner and assigned task taker can read private submissions,
-        newest first. This includes the revision reason on a reviewed
-        submission. Evidence expires 30 days after completion or cancellation.
       responses:
-        '200':
+        "200":
           description: Authorized evidence metadata
           content:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/EvidenceSubmission'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                items:
+                  $ref: "#/components/schemas/EvidenceSubmission"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}:
     parameters:
-      - $ref: '#/components/parameters/TaskId'
-      - {in: path, name: evidenceId, required: true, schema: {type: string}}
-      - {in: path, name: photoId, required: true, schema: {type: string}}
+      - $ref: "#/components/parameters/TaskId"
+      - in: path
+        name: evidenceId
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: photoId
+        required: true
+        schema:
+          type: string
     get:
-      tags: [Evidence]
+      tags:
+        - Evidence
       operationId: getEvidencePhoto
       summary: View a private evidence photo
-      description: >
-        Requires the task owner or assigned task taker. The task, submission,
-        and photo must match. An absent, expired or mismatched photo returns
-        404 for an authorized caller.
       responses:
-        '200':
+        "200":
           description: Authorized private photo
           content:
             image/jpeg:
-              schema: {type: string, format: binary}
+              schema:
+                type: string
+                format: binary
             image/png:
-              schema: {type: string, format: binary}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /tasks/{taskId}/review:
     parameters:
-      - $ref: '#/components/parameters/TaskId'
+      - $ref: "#/components/parameters/TaskId"
     post:
-      tags: [Task reviews]
+      tags:
+        - Task reviews
       operationId: reviewTaskEvidence
-      summary: Employer approves evidence or requests revised evidence
-      description: >
-        The owning employer reviews the current evidenceId while the task is
-        EVIDENCE_SUBMITTED and payment is FIRST_HALF_RELEASED. A stale,
-        repeated, or ineligible review returns 409 EVIDENCE_REVIEW_CONFLICT.
-        REQUEST_REVISION requires a trimmed nonblank reason and keeps the
-        second half held. APPROVE atomically pays the held second half to the
-        taker and records COMPLETED and FULLY_RELEASED. A provider failure
-        changes nothing and returns 502 PAYMENT_PROVIDER_ERROR.
+      summary: Review current submission
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ReviewRequest'}
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
       responses:
-        '200':
+        "200":
           description: Review recorded and task updated
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Task'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-  /tasks/{taskId}/cancel:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
-    post:
-      tags: [Tasks]
-      operationId: cancelTask
-      summary: Employer cancels an eligible task before evidence submission
-      description: >
-        Preliminary policy: cancellation allowed in OPEN or ASSIGNED only.
-        Payment policy (ADR-003): a FIRST_HALF_RELEASED task refunds the held
-        second half to the employer and becomes REMAINDER_REFUNDED; the taker
-        keeps the released first half. Not implemented until its own story is
-        approved.
-      responses:
-        '200':
-          description: Task cancelled
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Task'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-  /tasks/{taskId}/history:
-    parameters:
-      - $ref: '#/components/parameters/TaskId'
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+  /me/conversations:
     get:
-      tags: [Tasks]
-      operationId: getTaskHistory
-      summary: Get task audit events for authorized participants
+      operationId: listConversations
+      summary: List private assignment threads
       responses:
-        '200':
-          description: Task audit trail
+        "200":
+          description: List private assignment threads
           content:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/TaskEvent'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                items:
+                  $ref: "#/components/schemas/Conversation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/messages:
+    get:
+      operationId: listMessages
+      summary: Read newest messages first
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: before
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Read newest messages first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    post:
+      operationId: sendMessage
+      summary: Send to active assignment
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+                - clientId
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                clientId:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+      responses:
+        "201":
+          description: Send to active assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/messages/read:
+    post:
+      operationId: readMessages
+      summary: Mark received messages through the given id as read
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - through
+              properties:
+                through:
+                  type: integer
+      responses:
+        "204":
+          description: Mark received messages through the given id as read
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /tasks/{taskId}/messages/{messageId}/report:
+    post:
+      operationId: reportMessage
+      summary: Flag a received message for operator review
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: messageId
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        "204":
+          description: Flag a received message for operator review
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-  parameters:
-    TaskId:
-      in: path
-      name: taskId
-      required: true
-      schema: {type: string, example: TASK-001}
+    Session:
+      type: apiKey
+      in: cookie
+      name: __Host-cuckoo
   schemas:
     HealthResponse:
       type: object
       additionalProperties: false
-      required: [status, database]
+      required:
+        - status
+        - database
       properties:
-        status: {type: string, const: ok}
-        database: {type: string, const: up}
+        status:
+          type: string
+          const: ok
+        database:
+          type: string
+          const: up
     HealthUnavailable:
       type: object
       additionalProperties: false
-      required: [status, database]
+      required:
+        - status
+        - database
       properties:
-        status: {type: string, const: unavailable}
-        database: {type: string, const: down}
-    Role:
-      type: string
-      enum: [EMPLOYER, TASK_TAKER]
-    TaskCategory:
-      type: string
-      enum: [VEHICLE_PHOTO_CHECK]
-    TaskStatus:
-      type: string
-      enum: [OPEN, ASSIGNED, EVIDENCE_SUBMITTED, REVISION_REQUESTED, COMPLETED, CANCELLED]
-    PaymentStatus:
-      type: string
-      enum: [NOT_FUNDED, FIRST_HALF_RELEASED, FULLY_RELEASED, REMAINDER_REFUNDED]
-    RegisterRequest:
+        status:
+          type: string
+          const: unavailable
+        database:
+          type: string
+          const: down
+    Problem:
       type: object
-      required: [email, password, role]
+      required:
+        - title
+        - status
+        - code
       properties:
-        email: {type: string, format: email}
-        password: {type: string, minLength: 8, writeOnly: true}
-        role: {$ref: '#/components/schemas/Role'}
-        operatingCity:
-          type: [string, 'null']
-          pattern: '^\s*\S[\s\S]{0,98}\S\s*$'
-          description: Required for task takers at signup. Trimmed before the 2–100 character check.
-      if:
-        properties:
-          role: {const: TASK_TAKER}
-      then:
-        required: [operatingCity]
-        properties:
-          operatingCity: {type: string}
-    LoginRequest:
-      type: object
-      required: [email, password]
-      properties:
-        email: {type: string, format: email}
-        password: {type: string, writeOnly: true}
-    AccessToken:
-      type: object
-      required: [accessToken, tokenType]
-      properties:
-        accessToken: {type: string}
-        tokenType: {type: string, const: bearer}
-    Profile:
-      type: object
-      required: [id, role, selfDeclared]
-      properties:
-        id: {type: string, example: USER-101}
-        role: {$ref: '#/components/schemas/Role'}
-        operatingCity: {type: [string, 'null'], example: Ankara, description: Self-declared operating city for task takers}
-        occupation: {type: [string, 'null'], description: Optional self-declared occupation or activity}
-        skills:
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          example: TASK_ALREADY_ASSIGNED
+        detail:
+          type: string
+        invalidFields:
+          description: Recognized input field names only, without submitted values. Omitted when no field can be identified.
           type: array
-          items: {type: string}
-        selfDeclared: {type: boolean, const: true}
-    ProfileUpdate:
+          items:
+            type: string
+    EvidencePhoto:
       type: object
+      required:
+        - id
+        - mediaType
       properties:
-        operatingCity: {type: [string, 'null'], minLength: 2, maxLength: 100, pattern: '\S', description: Trimmed before validation}
-        occupation: {type: [string, 'null'], maxLength: 100}
-        skills:
-          type: array
-          maxItems: 10
-          items: {type: string, maxLength: 60}
-    NewTask:
-      type: object
-      required: [title, description, city, category, proposedCompensation, requiredEvidence, permissionConfirmed]
-      properties:
-        title: {type: string, minLength: 5, maxLength: 150, pattern: '\S'}
-        description: {type: string, minLength: 20, maxLength: 2000, pattern: '\S'}
-        city: {type: string, pattern: '\S', example: Ankara}
-        category: {$ref: '#/components/schemas/TaskCategory'}
-        proposedCompensation: {type: number, minimum: 0, description: 'Task price in TRY; funded in full at payment (no real money with the SIMULATED provider)'}
-        requiredEvidence: {type: string, maxLength: 1000, pattern: '\S', example: Four exterior photographs and visible-condition notes}
-        permissionConfirmed: {type: boolean, const: true, description: Employer confirms owner/location permission must be secured}
-        requestedBy: {type: [string, 'null'], format: date-time, description: Optional requested completion deadline}
-    Task:
-      allOf:
-        - {$ref: '#/components/schemas/NewTask'}
-        - type: object
-          required: [id, employerId, status, paymentStatus, createdAt]
-          properties:
-            id: {type: string, example: TASK-001}
-            employerId: {type: string, example: USER-101}
-            assignedWorkerId: {type: [string, 'null'], example: USER-202}
-            status: {$ref: '#/components/schemas/TaskStatus'}
-            paymentStatus: {$ref: '#/components/schemas/PaymentStatus'}
-            createdAt: {type: string, format: date-time}
-    TaskApplication:
-      type: object
-      required: [id, taskId, workerId, submittedAt]
-      properties:
-        id: {type: string, example: APP-012}
-        taskId: {type: string, example: TASK-001}
-        workerId: {type: string, example: USER-202}
-        note: {type: [string, 'null']}
-        submittedAt: {type: string, format: date-time}
-    TaskPayment:
-      type: object
-      required: [taskId, status, provider, totalAmount, releasedToTaker, heldAmount, refundedToEmployer, disclaimer]
-      properties:
-        taskId: {type: string, example: TASK-001}
-        status: {$ref: '#/components/schemas/PaymentStatus'}
-        provider: {type: string, const: SIMULATED}
-        totalAmount: {type: number, minimum: 0, example: 150.01}
-        releasedToTaker: {type: number, minimum: 0, example: 75.0}
-        heldAmount: {type: number, minimum: 0, example: 75.01}
-        refundedToEmployer: {type: number, minimum: 0, example: 0}
-        disclaimer: {type: string, const: No real money is moved.}
-    PaymentStatusCounts:
-      type: object
-      required: [NOT_FUNDED, FIRST_HALF_RELEASED, FULLY_RELEASED, REMAINDER_REFUNDED]
-      properties:
-        NOT_FUNDED: {type: integer, minimum: 0}
-        FIRST_HALF_RELEASED: {type: integer, minimum: 0}
-        FULLY_RELEASED: {type: integer, minimum: 0}
-        REMAINDER_REFUNDED: {type: integer, minimum: 0}
-    EmployerPaymentStats:
-      type: object
-      required: [totalFunded, releasedToTakers, currentlyHeld, refundedToEmployer, tasksByPaymentStatus, disclaimer]
-      properties:
-        totalFunded: {type: number, minimum: 0, description: Sum of all charges for the employer's tasks}
-        releasedToTakers: {type: number, minimum: 0, description: Sum of all payouts to task takers}
-        currentlyHeld: {type: number, minimum: 0, description: Funded but not yet paid out or refunded}
-        refundedToEmployer: {type: number, minimum: 0}
-        tasksByPaymentStatus: {$ref: '#/components/schemas/PaymentStatusCounts'}
-        disclaimer: {type: string, const: No real money is moved.}
+        id:
+          type: string
+        mediaType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
     EvidenceSubmission:
       type: object
-      required: [id, taskId, workerId, photoCount, notes, submittedAt, photos, revisionReason]
+      required:
+        - id
+        - submissionId
+        - version
+        - taskId
+        - workerId
+        - photoCount
+        - notes
+        - submittedAt
+        - photos
+        - revisionReason
       properties:
-        id: {type: string, example: EVD-101}
-        taskId: {type: string, example: TASK-001}
-        workerId: {type: string, example: USER-202}
-        photoCount: {type: integer, minimum: 1}
-        notes: {type: string}
-        submittedAt: {type: string, format: date-time}
+        submissionId:
+          type: string
+          description: Stable ID of the original delivery.
+        version:
+          type: integer
+          minimum: 1
+        id:
+          type: string
+          example: EVD-101
+        taskId:
+          type: string
+          example: TASK-001
+        workerId:
+          type: string
+          example: USER-202
+        photoCount:
+          type: integer
+          minimum: 1
+        notes:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
         photos:
           type: array
           minItems: 1
           maxItems: 5
-          items: {$ref: '#/components/schemas/EvidencePhoto'}
-        revisionReason: {type: [string, 'null'], maxLength: 500}
-    EvidencePhoto:
-      type: object
-      required: [id, mediaType]
-      properties:
-        id: {type: string}
-        mediaType: {type: string, enum: [image/jpeg, image/png]}
+          items:
+            $ref: "#/components/schemas/EvidencePhoto"
+        revisionReason:
+          type:
+            - string
+            - "null"
+          maxLength: 500
     ReviewRequest:
       type: object
-      required: [decision, evidenceId]
+      required:
+        - decision
+        - evidenceId
       properties:
-        decision: {type: string, enum: [APPROVE, REQUEST_REVISION]}
-        evidenceId: {type: string, minLength: 1}
-        note: {type: string, maxLength: 500}
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - REQUEST_REVISION
+        evidenceId:
+          type: string
+          minLength: 1
+        note:
+          type: string
+          maxLength: 500
       if:
         properties:
-          decision: {const: REQUEST_REVISION}
+          decision:
+            const: REQUEST_REVISION
       then:
-        required: [note]
+        required:
+          - note
         properties:
-          note: {pattern: '\S'}
+          note:
+            pattern: \S
     TaskEvent:
       type: object
-      required: [id, taskId, actorId, action, occurredAt]
+      required:
+        - id
+        - taskId
+        - actorId
+        - action
+        - occurredAt
       properties:
-        id: {type: string}
-        taskId: {type: string}
-        actorId: {type: string}
-        action: {type: string, example: EVIDENCE_SUBMITTED}
-        occurredAt: {type: string, format: date-time}
-        detail: {type: [string, 'null']}
-    Problem:
+        id:
+          type: string
+        taskId:
+          type: string
+        actorId:
+          type:
+            - string
+            - "null"
+        action:
+          type: string
+          example: EVIDENCE_SUBMITTED
+        occurredAt:
+          type: string
+          format: date-time
+        detail:
+          type:
+            - string
+            - "null"
+    City:
+      type: string
+      enum:
+        - Ankara
+        - İstanbul
+        - İzmir
+        - Bursa
+        - Antalya
+    Occupation:
+      type: string
+      enum:
+        - Fotoğrafçı
+        - Mağaza çalışanı
+        - E-ticaret uzmanı
+        - Saha çalışanı
+        - Öğrenci
+        - Diğer
+    Skill:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: Trimmed custom tag. Case-insensitive duplicates are rejected using Turkish casing.
+    PreferredTaskTypes:
+      type: array
+      uniqueItems: true
+      maxItems: 3
+      items:
+        $ref: "#/components/schemas/TaskCategory"
+    IdentityChoice:
       type: object
-      required: [title, status, code]
+      required: [activeRole, firstName, lastName, operatingCity, hasAvatar]
       properties:
-        title: {type: string}
-        status: {type: integer}
-        code: {type: string, example: TASK_ALREADY_ASSIGNED}
-        detail: {type: string}
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+        firstName:
+          type: [string, "null"]
+        lastName:
+          type: [string, "null"]
+        operatingCity:
+          type: [string, "null"]
+        hasAvatar:
+          type: boolean
+    Profile:
+      type: object
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - operatingCity
+        - preference
+        - hasAvatar
+        - selfDeclared
+        - occupation
+        - skills
+        - description
+        - preferredTaskTypes
+        - identityChoices
+      properties:
+        identityChoices:
+          type: array
+          description: Private legacy role options when the account holder must choose shared details. Empty otherwise.
+          items:
+            $ref: "#/components/schemas/IdentityChoice"
+        description:
+          type: string
+          maxLength: 1000
+        preferredTaskTypes:
+          $ref: "#/components/schemas/PreferredTaskTypes"
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        firstName:
+          type:
+            - string
+            - "null"
+        lastName:
+          type:
+            - string
+            - "null"
+        operatingCity:
+          anyOf:
+            - $ref: "#/components/schemas/City"
+            - type: "null"
+        preference:
+          type: string
+          enum:
+            - CREATE
+            - TAKE
+            - BOTH
+        hasAvatar:
+          type: boolean
+        selfDeclared:
+          const: true
+        occupation:
+          type:
+            - string
+            - "null"
+        skills:
+          type: array
+          items:
+            type: string
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        identitySource:
+          $ref: "#/components/schemas/ActiveRole"
+          description: Choose existing shared details when resolving a legacy conflict. Send alone.
+        description:
+          type: string
+          maxLength: 1000
+        preferredTaskTypes:
+          $ref: "#/components/schemas/PreferredTaskTypes"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        operatingCity:
+          $ref: "#/components/schemas/City"
+        preference:
+          type: string
+          enum:
+            - CREATE
+            - TAKE
+            - BOTH
+        occupation:
+          anyOf:
+            - $ref: "#/components/schemas/Occupation"
+            - type: "null"
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+          maxItems: 10
+          uniqueItems: true
+    ActiveRole:
+      type: string
+      enum: [CREATE, TAKE]
+    RoleRegistration:
+      type: object
+      additionalProperties: false
+      required: [activeRole]
+      properties:
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+        description:
+          type: string
+          maxLength: 1000
+        occupation:
+          anyOf:
+            - $ref: "#/components/schemas/Occupation"
+            - type: "null"
+        skills:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/Skill"
+        preferredTaskTypes:
+          $ref: "#/components/schemas/PreferredTaskTypes"
+    RoleChange:
+      type: object
+      additionalProperties: false
+      required: [activeRole]
+      properties:
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+    Session:
+      type: object
+      required:
+        - registeredRoles
+        - activeRole
+        - profile
+        - csrfToken
+      properties:
+        registeredRoles:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/ActiveRole"
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+        profile:
+          $ref: "#/components/schemas/Profile"
+        csrfToken:
+          type: string
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - activeRole
+        - firstName
+        - lastName
+        - operatingCity
+        - email
+        - password
+        - invitationToken
+      properties:
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        operatingCity:
+          $ref: "#/components/schemas/City"
+        preference:
+          description: Legacy preference retained for compatibility. Never grants permissions.
+          default: BOTH
+          type: string
+          enum:
+            - CREATE
+            - TAKE
+            - BOTH
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          writeOnly: true
+        invitationToken:
+          type: string
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      description: One email and password identify the account. Marketplace permissions are evaluated per task.
+      required:
+        - activeRole
+        - email
+        - password
+      properties:
+        activeRole:
+          $ref: "#/components/schemas/ActiveRole"
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+    TaskCategory:
+      type: string
+      enum:
+        - VEHICLE_PHOTO_CHECK
+        - STOREFRONT_PHOTO
+        - PRODUCT_PHOTO
+    TaskStatus:
+      type: string
+      enum:
+        - OPEN
+        - ASSIGNED
+        - EVIDENCE_SUBMITTED
+        - REVISION_REQUESTED
+        - COMPLETED
+        - CANCELLED
+        - EXPIRED
+    ApplicationStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACCEPTED
+        - REJECTED
+        - WITHDRAWN
+        - CANCELLED
+    NewTask:
+      type: object
+      required:
+        - title
+        - description
+        - city
+        - category
+        - budgetKurus
+        - requiredEvidence
+        - permissionConfirmed
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+          pattern: \S
+        description:
+          type: string
+          minLength: 20
+          maxLength: 2000
+          pattern: \S
+        city:
+          $ref: "#/components/schemas/City"
+        category:
+          $ref: "#/components/schemas/TaskCategory"
+        budgetKurus:
+          type: integer
+          minimum: 100
+          maximum: 10000000
+        requiredEvidence:
+          type: string
+          maxLength: 1000
+          pattern: \S
+          example: Four exterior photographs and visible-condition notes
+        permissionConfirmed:
+          type: boolean
+          const: true
+          description: Employer confirms owner/location permission must be secured
+        requestedBy:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Optional requested completion deadline
+        privateInstructions:
+          type:
+            - string
+            - "null"
+          maxLength: 1000
+    Task:
+      type: object
+      required:
+        - title
+        - description
+        - city
+        - category
+        - budgetKurus
+        - requiredEvidence
+        - permissionConfirmed
+        - id
+        - employerId
+        - status
+        - createdAt
+        - version
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+          pattern: \S
+        description:
+          type: string
+          minLength: 20
+          maxLength: 2000
+          pattern: \S
+        city:
+          type: string
+        category:
+          $ref: "#/components/schemas/TaskCategory"
+        budgetKurus:
+          anyOf:
+            - type: integer
+              minimum: 100
+              maximum: 10000000
+            - type: "null"
+        requiredEvidence:
+          type: string
+          maxLength: 1000
+          pattern: \S
+          example: Four exterior photographs and visible-condition notes
+        permissionConfirmed:
+          type: boolean
+          const: true
+          description: Employer confirms owner/location permission must be secured
+        requestedBy:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Optional requested completion deadline
+        privateInstructions:
+          type:
+            - string
+            - "null"
+          maxLength: 1000
+        id:
+          type: string
+        employerId:
+          type: string
+        assignedWorkerId:
+          type:
+            - string
+            - "null"
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        applicationStatus:
+          anyOf:
+            - $ref: "#/components/schemas/ApplicationStatus"
+            - type: "null"
+        applicationCount:
+          type:
+            - integer
+            - "null"
+        cancellationReason:
+          type:
+            - string
+            - "null"
+        canViewThread:
+          description: The current role participates in the assignment and its conversation is still available.
+          type: boolean
+        inactivityWarning:
+          type: boolean
+    ApplicantProfile:
+      type: object
+      additionalProperties: false
+      required: [operatingCity, description, occupation, skills, preferredTaskTypes]
+      properties:
+        operatingCity:
+          type: [string, "null"]
+        description:
+          type: string
+        occupation:
+          type: [string, "null"]
+        skills:
+          type: array
+          items:
+            type: string
+        preferredTaskTypes:
+          $ref: "#/components/schemas/PreferredTaskTypes"
+    TaskApplication:
+      type: object
+      required:
+        - id
+        - taskId
+        - workerId
+        - submittedAt
+        - status
+        - workerProfile
+      properties:
+        workerProfile:
+          description: Visible only to the task owner acting as CREATE for an eligible applicant or selected participant.
+          anyOf:
+            - $ref: "#/components/schemas/ApplicantProfile"
+            - type: "null"
+        id:
+          type: string
+          example: APP-012
+        taskId:
+          type: string
+          example: TASK-001
+        workerId:
+          type: string
+          example: USER-202
+        note:
+          type:
+            - string
+            - "null"
+        submittedAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/ApplicationStatus"
+        task:
+          anyOf:
+            - $ref: "#/components/schemas/Task"
+            - type: "null"
+        workerName:
+          description: Owners see the applicant profile name only while the application or assignment allows profile access.
+          type:
+            - string
+            - "null"
+        hasAvatar:
+          type: boolean
+    Message:
+      type: object
+      required:
+        - id
+        - taskId
+        - senderId
+        - text
+        - createdAt
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: string
+        senderId:
+          type: string
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        createdAt:
+          type: string
+          format: date-time
+    Conversation:
+      type: object
+      required:
+        - taskId
+        - title
+        - peerName
+        - peerId
+        - hasAvatar
+        - category
+        - city
+        - budgetKurus
+        - status
+        - unread
+        - readOnly
+        - updatedAt
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        peerName:
+          type: string
+        peerId:
+          type: string
+        hasAvatar:
+          type: boolean
+        city:
+          type: string
+        category:
+          $ref: "#/components/schemas/TaskCategory"
+        budgetKurus:
+          type: [integer, "null"]
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        unread:
+          type: integer
+        readOnly:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
   responses:
     BadRequest:
       description: Invalid request fields or input
       content:
         application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
+          schema:
+            $ref: "#/components/schemas/Problem"
     Unauthorized:
       description: Authentication required or invalid
       content:
         application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
+          schema:
+            $ref: "#/components/schemas/Problem"
     Forbidden:
       description: User is not permitted to perform this operation
       content:
         application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
+          schema:
+            $ref: "#/components/schemas/Problem"
     NotFound:
       description: Requested resource not found
       content:
         application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
+          schema:
+            $ref: "#/components/schemas/Problem"
     Conflict:
       description: Domain conflict or invalid lifecycle transition
       content:
         application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
-    ProviderError:
-      description: Payment provider failed; no state was changed
-      content:
-        application/problem+json:
-          schema: {$ref: '#/components/schemas/Problem'}
+          schema:
+            $ref: "#/components/schemas/Problem"
+  parameters:
+    TaskId:
+      in: path
+      name: taskId
+      required: true
+      schema:
+        type: string
+        example: TASK-001

@@ -1,5 +1,14 @@
 # Cuckoo documentation
 
+Start with the [final course index](submissions/final.md) for the reviewed scope, role owners, GitHub reconciliation, automated test report and technical debt.
+
+For this pilot candidate, start with [teammate setup and account review](teammate-review.md)
+and the [course readiness assessment](course-readiness.md). Review the
+[current requirements](pilot-requirements.md) and [pilot diagrams](diagrams/pilot.md)
+alongside the [verification record](pilot-verification.md).
+See the [shared identity and revision decision](decisions/ADR-005-shared-identity-and-revisions.md)
+and [future backlog](product-backlog.md) for the current boundary.
+
 Start current development with the [Sprint 4 handoff](sprint-4-handoff.md)
 and [Compose setup](development.md). The
 [Sprint 3 publication record](submissions/README.md#sprint-3-final-submission-and-release-verification)

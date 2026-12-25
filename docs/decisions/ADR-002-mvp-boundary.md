@@ -1,6 +1,6 @@
 # ADR-002: MVP boundary
 
-Status: Accepted for Sprint 1
+Status: Accepted for Sprint 1. For the invitation pilot see [ADR-004](ADR-004-photo-pilot.md).
 
 The first release supports one bounded vehicle photographic-documentation workflow. Task takers apply; employers select exactly one worker; evidence is uploaded and reviewed; payment state is simulated.
 

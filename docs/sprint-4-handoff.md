@@ -2,6 +2,8 @@
 
 **Updated 21 December 2026 · Carryover for team planning**
 
+The [invitation pilot decision](decisions/ADR-004-photo-pilot.md) supersedes the development baseline below on the pilot branch. See the [operations guide](pilot-operations.md).
+
 Start Sprint 4 from protected `develop`. The assessed Sprint 3 version is the
 annotated `sprint-3` tag at `2b2177c`. It includes required city at task-taker
 signup, editing that city in Profile, and the live journey through private

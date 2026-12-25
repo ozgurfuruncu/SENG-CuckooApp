@@ -2,17 +2,19 @@
 
 import asyncio
 import os
+import logging
+from time import monotonic
 from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from .applications.conversations import router as conversation_router
 from .applications.routes import router as applications_router
 from .evidence.retention import maintain_evidence_retention
 from .evidence.review import router as evidence_review_router
@@ -20,9 +22,6 @@ from .evidence.routes import router as evidence_router
 from .foundation.database import create_database_engine
 from .foundation.problems import Problem, ProblemBody, problem_response
 from .identity.routes import router as identity_router
-from .identity.security import create_signing_key
-from .payments.provider import PaymentProvider, SimulatedPaymentProvider
-from .payments.routes import router as payments_router
 from .tasks.routes import router as tasks_router
 
 
@@ -38,12 +37,16 @@ class HealthUnavailable(BaseModel):
     database: Literal["down"]
 
 
-def create_app(database_engine: Engine | None = None, payment_provider: PaymentProvider | None = None) -> FastAPI:
+def create_app(database_engine: Engine | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_application: FastAPI):
-        api.state.signing_key = create_signing_key()
+
         engine = database_engine if database_engine is not None else create_database_engine()
         api.state.database_engine = engine
+        _application.state.database_engine = engine
+        if database_engine is None and os.environ.get("CUCKOO_ENV") == "production":
+            from .evidence.retention import maintain_private_data
+            await asyncio.to_thread(maintain_private_data, engine)
         stop_retention = asyncio.Event()
         retention = (
             asyncio.create_task(maintain_evidence_retention(engine, stop_retention))
@@ -59,14 +62,23 @@ def create_app(database_engine: Engine | None = None, payment_provider: PaymentP
                 finally:
                     engine.dispose()
 
-    api = FastAPI(title="Cuckoo API", version="0.3.0-draft")
-    # ADR-003: replace with a real provider adapter here; the MVP moves no money.
-    api.state.payment_provider = payment_provider if payment_provider is not None else SimulatedPaymentProvider()
+    api = FastAPI(title="Cuckoo API", version="0.6.0", docs_url=None, redoc_url=None, openapi_url=None)
     api.add_exception_handler(Problem, problem_response)
 
     @api.exception_handler(RequestValidationError)
-    async def invalid_request(request: Request, _exception: RequestValidationError):
-        return await problem_response(request, Problem(400, "INVALID_INPUT", "Invalid request fields or input"))
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        # Never echo submitted values, arbitrary JSON keys or raw validator messages.
+        known = {
+            "email", "firstName", "lastName", "operatingCity", "activeRole", "password",
+            "invitationToken", "occupation", "skills", "preferredTaskTypes", "title", "city", "description",
+            "requiredEvidence", "budgetKurus", "requestedBy", "permissionConfirmed",
+            "minBudgetKurus", "maxBudgetKurus", "privateInstructions", "notes", "photos",
+        }
+        problem = Problem(400, "INVALID_INPUT", "Invalid request fields or input")
+        problem.body.invalidFields = sorted({
+            loc[1] for error in exc.errors() if len(loc := error["loc"]) >= 2 and loc[1] in known
+        })
+        return await problem_response(request, problem)
 
     @api.get(
         "/health",
@@ -83,6 +95,9 @@ def create_app(database_engine: Engine | None = None, payment_provider: PaymentP
         try:
             with request.app.state.database_engine.connect() as connection:
                 connection.execute(text("SELECT 1")).scalar_one()
+                if os.environ.get("CUCKOO_ENV") == "production":
+                    if connection.scalar(text("SELECT version_num FROM alembic_version")) != "0012_revisions":
+                        return JSONResponse(status_code=503, content={"status": "unavailable", "database": "down"})
         except SQLAlchemyError:
             return JSONResponse(
                 status_code=503,
@@ -93,7 +108,7 @@ def create_app(database_engine: Engine | None = None, payment_provider: PaymentP
     api.include_router(identity_router)
     api.include_router(tasks_router)
     api.include_router(applications_router)
-    api.include_router(payments_router)
+    api.include_router(conversation_router)
     api.include_router(evidence_router)
     api.include_router(evidence_review_router)
     generate_openapi = api.openapi
@@ -114,14 +129,21 @@ def create_app(database_engine: Engine | None = None, payment_provider: PaymentP
     # The canonical contract's server URL includes /api/v1. Mounting keeps generated
     # operation paths relative to that same base instead of duplicating the prefix.
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    allowed_origins = [origin.strip() for origin in os.environ.get("CUCKOO_CORS_ORIGINS", "").split(",") if origin.strip()]
-    if allowed_origins:
-        application.add_middleware(
-            CORSMiddleware,
-            allow_origins=allowed_origins,
-            allow_methods=["GET", "POST", "PATCH"],
-            allow_headers=["Authorization", "Content-Type"],
-        )
+
+    @application.middleware("http")
+    async def private_api(request: Request, call_next):
+        started = monotonic()
+        response = await call_next(request)
+        if response.status_code >= 500 or monotonic() - started > 2:
+            logging.getLogger("uvicorn.error").warning(
+                "api method=%s endpoint=%s status=%d elapsed_ms=%d",
+                request.method, getattr(request.scope.get("route"), "name", "unknown"),
+                response.status_code, int((monotonic() - started) * 1000),
+            )
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     application.mount("/api/v1", api)
 
     return application

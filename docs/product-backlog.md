@@ -1,5 +1,17 @@
 # Initial Product Backlog
 
+## Future development · outside the 0.6 pilot
+
+These are discussion items only. They carry no implementation commitment or new acceptance criteria for the current sprint.
+
+| Future item | Intended user outcome | Decisions needed before development |
+| --- | --- | --- |
+| Exceptional circumstances support | Either participant can request help when a task cannot follow the ordinary correction or cancellation path, including unexpected events and disagreements. | Define who may open a case, what evidence is appropriate, human response times, appeal, visibility, retention and how any future provider dispute is handled. Existing message reports cover individual messages only. |
+| US-14 · Two-way ratings and reviews | After completion, each participant can assess the other in the context of that assignment. | Decide on review period, double-blind publication, moderation, retaliation safeguards, appeals and privacy. Never treat a score as proof of identity or qualification. |
+| Marketplace payments and net earnings | A creator can fund a task through an eligible provider and a participant can track gross, fees, pending and settled amounts. | See the [payment discussion](decisions/payment-proposal.md). Provider terms, fee economics, legal review and a separate authorization decision remain open. |
+
+## Historical sprint scope
+
 US-01 through US-13 describe the bounded journey. Follow the
 [current issue status](issue-index.md) and [Sprint 4 handoff](sprint-4-handoff.md)
 for delivered scope and carryover. **US-14 (ratings) and US-15 (suggestions) are
