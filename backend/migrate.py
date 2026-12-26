@@ -1,7 +1,8 @@
-"""One-shot production migration. Only this process receives the database owner's credentials."""
+"""One-shot migration and grants for the restricted application role."""
 
 import os
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from alembic import command
@@ -11,12 +12,18 @@ from sqlalchemy.engine import URL
 
 
 def main():
+    if os.getenv("CUCKOO_ENV") == "development":
+        migrate(Path("/owner/password").read_text().strip(),
+                Path("/runtime/password").read_text().strip())
+        return
     origin = urlsplit(os.environ["CUCKOO_ORIGIN"])
     if (origin.scheme != "https" or not origin.hostname or origin.username is not None
             or origin.path or origin.query or origin.fragment or origin.port == 0):
         raise SystemExit("CUCKOO_ORIGIN must be an HTTPS origin without a path or credentials")
-    admin = os.environ["CUCKOO_DB_PASSWORD"]
-    runtime = os.environ["CUCKOO_APP_PASSWORD"]
+    migrate(os.environ["CUCKOO_DB_PASSWORD"], os.environ["CUCKOO_APP_PASSWORD"])
+
+
+def migrate(admin, runtime):
     if admin == runtime or not all(re.fullmatch(r"[A-Za-z0-9_-]{32,128}", p) for p in (admin, runtime)):
         raise SystemExit("Use distinct 32-128 character database secrets containing only A-Z, a-z, 0-9, _ and -")
     settings = {"host": "db", "user": "cuckoo", "password": admin, "dbname": "cuckoo"}
