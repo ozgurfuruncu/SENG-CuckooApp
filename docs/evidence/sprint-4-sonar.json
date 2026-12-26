@@ -1,0 +1,304 @@
+{
+  "project": "cuckoo-final",
+  "baseline": "0a49ea64-ea43-4358-a21c-5b2c9757c4ae",
+  "sourceOnly": {
+    "analysis": {
+      "key": "5b625b46-0561-45f8-bfee-215463a526ee",
+      "date": "2026-12-26T19:03:59+0000",
+      "projectVersion": "0.6.0",
+      "manualNewCodePeriodBaseline": false,
+      "revision": "a50b5191334b61895b37d4c0c908503edb1d4e64",
+      "detectedCI": "undetected"
+    },
+    "gate": {
+      "status": "ERROR",
+      "conditions": [
+        {
+          "status": "ERROR",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ],
+      "ignoredConditions": false,
+      "period": {
+        "mode": "PREVIOUS_VERSION",
+        "date": "2026-12-24T21:11:54+0000"
+      },
+      "caycStatus": "compliant"
+    },
+    "measures": {
+      "coverage": "0.0",
+      "reliability_rating": "3.0",
+      "code_smells": "3",
+      "duplicated_lines_density": "0.0",
+      "new_lines": "256",
+      "security_rating": "1.0",
+      "new_coverage": "0.0",
+      "sqale_debt_ratio": "0.0",
+      "security_hotspots": "0",
+      "sqale_index": "15",
+      "sqale_rating": "1.0",
+      "alert_status": "ERROR",
+      "bugs": "6",
+      "lines_to_cover": "2351",
+      "new_violations": "0",
+      "duplicated_blocks": "0",
+      "ncloc": "6925",
+      "files": "63",
+      "vulnerabilities": "0",
+      "new_lines_to_cover": "56",
+      "new_duplicated_lines_density": "0.0"
+    }
+  },
+  "coverageImported": {
+    "analysis": {
+      "key": "f8632f55-1422-427f-bfd9-dc8f17addf53",
+      "date": "2026-12-26T19:14:20+0000",
+      "projectVersion": "0.6.0",
+      "manualNewCodePeriodBaseline": false,
+      "revision": "a50b5191334b61895b37d4c0c908503edb1d4e64",
+      "detectedCI": "undetected"
+    },
+    "gate": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "87.4"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ],
+      "ignoredConditions": false,
+      "period": {
+        "mode": "PREVIOUS_VERSION",
+        "date": "2026-12-24T21:11:54+0000"
+      },
+      "caycStatus": "compliant"
+    },
+    "measures": {
+      "coverage": "85.3",
+      "reliability_rating": "3.0",
+      "code_smells": "3",
+      "duplicated_lines_density": "0.0",
+      "new_lines": "256",
+      "security_rating": "1.0",
+      "new_coverage": "87.4",
+      "sqale_debt_ratio": "0.0",
+      "security_hotspots": "0",
+      "sqale_index": "15",
+      "sqale_rating": "1.0",
+      "alert_status": "OK",
+      "bugs": "6",
+      "lines_to_cover": "2927",
+      "new_violations": "0",
+      "duplicated_blocks": "0",
+      "ncloc": "6925",
+      "files": "63",
+      "vulnerabilities": "0",
+      "new_lines_to_cover": "69",
+      "new_duplicated_lines_density": "0.0"
+    }
+  },
+  "newCoverageByFile": {
+    "scripts/compose_smoke.py": {
+      "new_conditions_to_cover": "0",
+      "new_coverage": "100.0",
+      "new_lines": "8",
+      "new_lines_to_cover": "4",
+      "new_uncovered_conditions": "0",
+      "new_uncovered_lines": "0"
+    },
+    "backend/app/foundation/database.py": {
+      "new_conditions_to_cover": "0",
+      "new_coverage": "100.0",
+      "new_lines": "14",
+      "new_lines_to_cover": "12",
+      "new_uncovered_conditions": "0",
+      "new_uncovered_lines": "0"
+    },
+    "frontend/src/pilot/Evidence.tsx": {
+      "new_conditions_to_cover": "28",
+      "new_coverage": "82.8",
+      "new_lines": "76",
+      "new_lines_to_cover": "36",
+      "new_uncovered_conditions": "6",
+      "new_uncovered_lines": "5"
+    },
+    "backend/migrate.py": {
+      "new_conditions_to_cover": "0",
+      "new_coverage": "83.3",
+      "new_lines": "10",
+      "new_lines_to_cover": "6",
+      "new_uncovered_conditions": "0",
+      "new_uncovered_lines": "1"
+    },
+    "frontend/src/pilot/ProfileDetails.tsx": {
+      "new_conditions_to_cover": "6",
+      "new_coverage": "94.1",
+      "new_lines": "21",
+      "new_lines_to_cover": "11",
+      "new_uncovered_conditions": "0",
+      "new_uncovered_lines": "1"
+    }
+  },
+  "findings": [
+    {
+      "rule": "typescript:S9379",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 288,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 529,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Account.tsx",
+      "line": 530,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Evidence.tsx",
+      "line": 269,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Messages.tsx",
+      "line": 183,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9379",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/ProfileDetails.tsx",
+      "line": 82,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S6848",
+      "type": "CODE_SMELL",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/Shell.tsx",
+      "line": 94,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "effort": "5min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/TaskView.tsx",
+      "line": 209,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    },
+    {
+      "rule": "typescript:S9011",
+      "type": "BUG",
+      "severity": "MAJOR",
+      "component": "cuckoo-final:frontend/src/pilot/shared.tsx",
+      "line": 150,
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "status": "OPEN",
+      "creationDate": "2026-12-24T21:11:54+0000"
+    }
+  ],
+  "closed": [
+    {
+      "rule": "secrets:S6698",
+      "type": "VULNERABILITY",
+      "severity": "BLOCKER",
+      "component": "cuckoo-final:backend/app/foundation/database.py",
+      "line": null,
+      "message": "Make sure this PostgreSQL password gets changed and removed from the code.",
+      "effort": "30min",
+      "status": "CLOSED",
+      "resolution": "FIXED",
+      "closeDate": "2026-12-26T19:03:59+0000"
+    },
+    {
+      "rule": "secrets:S6698",
+      "type": "VULNERABILITY",
+      "severity": "BLOCKER",
+      "component": "cuckoo-final:docker-compose.yml",
+      "line": null,
+      "message": "Make sure this PostgreSQL password gets changed and removed from the code.",
+      "effort": "30min",
+      "status": "CLOSED",
+      "resolution": "FIXED",
+      "closeDate": "2026-12-26T19:03:59+0000"
+    }
+  ],
+  "hotspots": []
+}

@@ -1,6 +1,6 @@
 # Sprint 1 submission and verified evidence
 
-For Week 10 see the [Team 5 final candidate](final.md), including the reported team review, CI, SonarQube, responsibility mapping and remaining publication steps.
+For Week 10 see the [Sprint 4 submission and publication receipt](final.md) and [follow-up verification](../evidence/sprint-4-followup.md).
 
 **Status: Sprint 1 repository closeout completed on 3 November 2026.**
 The final correction was independently approved and merged, all five checks on

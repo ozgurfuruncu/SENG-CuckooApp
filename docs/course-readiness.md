@@ -2,15 +2,15 @@
 
 ## Sprint 4 evidence · 26 December 2026
 
-**Integrated on `develop` · API 0.6.0 · Alembic `0012_revisions`.** Start with the [submission index](submissions/final.md) for setup, ownership and review evidence. The [traceability matrix](submissions/final-traceability.md) identifies the tests and remaining gaps for each requirement.
+**Sprint 4 published at `ac00a42` · API 0.6.0 · Alembic `0012_revisions`.** Start with the [submission index](submissions/final.md) for setup, ownership and review evidence. The [traceability matrix](submissions/final-traceability.md) identifies the tests and remaining gaps for each requirement.
 
 | Milestone | Verified evidence |
 | --- | --- |
 | Pilot integration | [PR #71](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71) merged at `d931fae` after teammate review. All five [develop checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51848774101) passed. |
 | Requirements traceability | [PR #72](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/72) merged at [`d68e66a`](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/d68e66abb47ee345d349644282545b42b4bc938f). All five [develop checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51908253328) passed. |
-| Tests and technical debt | The [test report](evidence/final-tests.md) records 165 backend passes including 82 unit cases, 39 frontend passes, 7 contract checks and 16 browser passes. The [SonarQube baseline](evidence/final-sonar.md) evaluated zero conditions and lists 11 open findings. Both reports cover `2ad335b`. |
-
-**Publication.** Follow [PR #73](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/73) for promotion to `main`. The [publication process](release/README.md) requires review, verification of the resulting main commit and its CI, and remote verification of the annotated submission tag. The develop runs above establish integration only.
+| Original tests and technical debt | The [test report](evidence/final-tests.md) records 165 backend passes including 82 unit cases, 39 frontend passes, 7 contract checks and 16 browser passes. The [SonarQube baseline](evidence/final-sonar.md) evaluated zero conditions and lists 11 open findings. Both reports cover `2ad335b`. |
+| Publication | [PR #73](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/73) merged at `ac00a42`. All five [main checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51923985996) passed. The [receipt](submissions/final.md#publication) records the verified annotated `sprint-4` tag. |
+| Updates after publication | [Verification at `a50b519`](evidence/sprint-4-followup.md) covers #75–77. All five [develop checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51940720425) passed. SonarQube closed both credential findings and retained nine UI findings. |
 
 The [earlier assessment](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/e9c28700146628b60bd7dcf74542997c618646da/docs/course-readiness.md) recommended waiting for review and CI on the 21–23 December local builds. The integration records above supersede that recommendation. The [historical test results](#historical-local-tests) preserve the earlier measurements.
 
@@ -23,7 +23,7 @@ The sources are the supplied **BM 321 Semester Team Project Specification and As
 | Sprint 1 · week 2 · 15% | [Submission record](submissions/README.md), [proposal and boundary](submissions/Cuckoo_Sprint1_Submission.md), [MIT license](../LICENSE), [RACI](team-raci.md), [backlog](product-backlog.md), [workflow](branch-process.md) and [tag 39dccc7](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-1). | The [pilot requirements](pilot-requirements.md) describe the revised scope, invitations and role enrollment. |
 | Sprint 2 · week 5 · 20% | [Submission and prototype links](submissions/sprint-2.md), [SRS](sprint-2-srs.md), [estimated backlog](sprint-2-backlog.md), [quality matrix](sprint-2-quality.md), [Figma handoff](../prototypes/sprint-2/README.md) and [tag cb34a67](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-2). | The assessed prototype documents the earlier vehicle scenario and simulated payment. See the [pilot architecture](diagrams/pilot.md) for the budget-only workflow. |
 | Sprint 3 · week 8 · 25% | [Assessed MVP](submissions/sprint-3.md), [tag 2b2177c](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) and [earlier Actions run](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163). | The [CI workflow](../.github/workflows/ci.yml) measures backend unit coverage against a 50% minimum. Frontend tests run separately. |
-| Final · week 10 · 40% | [One-command local setup](submissions/final.md#run-locally), [integration and browser tests](evidence/final-tests.md), [upgrade results](evidence/final-upgrade.md) and [technical debt](evidence/final-sonar.md). | The course pilot uses synthetic data locally. The [operations guide](pilot-operations.md) covers prerequisites for external use. |
+| Final · week 10 · 40% | [One-command local setup](submissions/final.md#run-locally), [integration and browser tests](evidence/final-tests.md), [upgrade results](evidence/final-upgrade.md) and [updated technical debt](evidence/sprint-4-followup.md). | The course pilot uses synthetic data locally. The [operations guide](pilot-operations.md) covers prerequisites for external use. |
 
 ## Rubric assessment · BM p. 3
 
@@ -75,6 +75,6 @@ The earlier tests covered NFR-PRIV-01 and the assignment portion of NFR-INT-01. 
 
 ## Release checklist
 
-1. Verify teammate review and all required checks on the latest promotion head. Follow the [protected branch process](branch-process.md).
-2. After merging, verify the resulting `main` commit, tree and CI. Compare the assessed source with the [SonarQube baseline](evidence/final-sonar.md) and repeat the analysis if the analyzed files changed.
-3. Publish the annotated sprint tag on the verified commit. Check the remote tag object and target, preserve prior tags and record the review, CI and tag links in the [submission receipt](submissions/final.md#publication).
+1. For subsequent Sprint 4 changes, verify teammate review and required checks on the latest promotion head under the [protected branch process](branch-process.md).
+2. Verify the resulting `main` commit, tree and CI. Repeat the [analysis](evidence/sprint-4-followup.md) if the analyzed files changed.
+3. Identify the update by its merge commit and checks. Preserve the published [Sprint 4 tag and receipt](submissions/final.md#publication).

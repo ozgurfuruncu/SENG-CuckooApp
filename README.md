@@ -2,7 +2,7 @@
 
 SENG 321 · Team 5 · MIT
 
-[Final course candidate](docs/submissions/final.md) · [Integration and browser report](docs/evidence/final-tests.md) · [Technical debt](docs/evidence/final-sonar.md)
+[Sprint 4 submission](docs/submissions/final.md) · [Latest tests and SonarQube results](docs/evidence/sprint-4-followup.md)
 
 **Reviewing this candidate?** Start with the [teammate walkthrough](docs/teammate-review.md)
 for Docker, invitations, profile registration, sign-in and the two-person demo.
@@ -24,8 +24,9 @@ describe the previous sprint states.
 
 ## Project status
 
-The Sprint 4 pilot is integrated on `develop`. Follow the
-[promotion PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/73) for publication to `main`.
+[Sprint 4](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-4) was published at `ac00a42` through
+[PR #73](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/73). The [follow-up verification](docs/evidence/sprint-4-followup.md)
+covers the later local database, skill picker and photo preview changes at `a50b519`.
 The [assessed Sprint 3 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) stays available from the `sprint-3` tag.
 
 | Sprint | What it delivered | Where to look |
@@ -33,7 +34,7 @@ The [assessed Sprint 3 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/
 | 1 | Project scope, team roles, architecture, initial API contract, and a tested health endpoint. | [Submission and evidence](docs/submissions/README.md) |
 | 2 | Requirements, design, and a Turkish browser prototype for both roles using fictional data. | [Sprint 2 submission](docs/submissions/sprint-2.md) |
 | 3 | Live signup and profiles, task discovery and applications, assignment, private evidence and revisions, and simulated hold and release. Task takers choose a city at signup and can edit it in Profile. GitHub Actions verified the live browser workflow and the 50% backend unit-test coverage gate. | [Assessed version](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) · [Submission report](docs/submissions/sprint-3.md) |
-| 4 | Invitation-only photo pilot with two separately enrolled roles, My Applications, private applicant profiles and messages, cancellation, task history, and versioned photo evidence. Budgets use integer kuruş. | [Final course candidate](docs/submissions/final.md) · [Requirements traceability](docs/submissions/final-traceability.md) · [Sprint 4 handoff](docs/sprint-4-handoff.md) · [Milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
+| 4 | Invitation-only photo pilot with two separately enrolled roles, My Applications, private applicant profiles and messages, cancellation, task history, and versioned photo evidence. Budgets use integer kuruş. | [Sprint 4 submission](docs/submissions/final.md) · [Requirements traceability](docs/submissions/final-traceability.md) · [Sprint 4 handoff](docs/sprint-4-handoff.md) · [Milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
 
 ## Run the pilot locally
 

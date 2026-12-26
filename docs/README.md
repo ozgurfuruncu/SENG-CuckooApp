@@ -2,7 +2,7 @@
 
 ## Current pilot
 
-- [Final course submission](submissions/final.md) links the reviewed scope, contributor records, test results, and technical debt. The [traceability matrix](submissions/final-traceability.md) maps requirements to tests and open criteria.
+- [Final course submission](submissions/final.md) links the reviewed scope, contributor records, test results, and technical debt. The [Sprint 4 follow-up](evidence/sprint-4-followup.md) records the later CI and SonarQube results. The [traceability matrix](submissions/final-traceability.md) maps requirements to tests and open criteria.
 - [Teammate walkthrough](teammate-review.md) covers local startup, invitations and the two-account workflow. [Development and Compose setup](development.md) covers the tools and verification commands. Compose runs the web app, FastAPI and PostgreSQL together.
 - [Pilot requirements](pilot-requirements.md), [architecture diagrams](diagrams/pilot.md), [OpenAPI 0.6.0](../api/openapi.yaml) and the [shared identity and revision decision](decisions/ADR-005-shared-identity-and-revisions.md) describe the current budget-only photo workflow.
 - [Course readiness](course-readiness.md), the [verification record](pilot-verification.md) and the [project backlog](product-backlog.md) record the evidence and remaining work.
