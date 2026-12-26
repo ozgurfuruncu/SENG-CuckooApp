@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { type Task, date } from "./domain";
 import { Confirm, post, useAction, useResource } from "./shared";
 import { api } from "./client";
@@ -34,7 +35,23 @@ function PrivatePhoto({ src, index }: { src: string; index: number }) {
   );
 }
 
-function Photos({ entry, editing = false }: { entry: Submission; editing?: boolean }) {
+function Preview({ file }: { file: File }) {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img src={src} alt={file.name} />;
+}
+
+function Photos({ entry, editing = false, full, removed, onKeep }: {
+  entry: Submission;
+  editing?: boolean;
+  full?: boolean;
+  removed?: string[];
+  onKeep?: (id: string, keep: boolean) => void;
+}) {
   const path = "/api/v1/tasks/" + entry.taskId + "/evidence/" + entry.id + "/photos/";
   return (
     <div className="photo-grid">
@@ -43,7 +60,9 @@ function Photos({ entry, editing = false }: { entry: Submission; editing?: boole
           <PrivatePhoto src={path + photo.id} index={index} />
           {editing && (
             <label className="check">
-              <input type="checkbox" name="retainedPhotoIds" value={photo.id} defaultChecked />
+              <input type="checkbox" name="retainedPhotoIds" value={photo.id} checked={!removed?.includes(photo.id)}
+                onChange={e => onKeep?.(photo.id, e.target.checked)}
+                disabled={full && removed?.includes(photo.id)} />
               {index + 1}. fotoğrafı koru
             </label>
           )}
@@ -78,9 +97,30 @@ function Delivery({ task, owner, refresh, approved }: Props & { approved: () => 
     refresh();
   });
   const [note, setNote] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [photoError, setPhotoError] = useState("");
   const current = data?.[0];
   const correcting = !owner && task.status === "REVISION_REQUESTED" && current?.revisionReason;
   const upload = !owner && (task.status === "ASSIGNED" || correcting);
+
+  const total = files.length + (correcting ? current.photos.length - removed.length : 0);
+
+  function addPhotos(input: HTMLInputElement) {
+    const batch = Array.from(input.files ?? []);
+    input.value = "";
+    if (!batch.length) return;
+    if (batch.length + total > 5) {
+      setPhotoError("Seçim eklenmedi. En fazla " + (5 - total) + " fotoğraf daha seçebilirsin.");
+      return;
+    }
+    if (batch.some(p => !["image/jpeg", "image/png"].includes(p.type) || !p.size || p.size > 10 * 1024 * 1024)) {
+      setPhotoError("Seçim eklenmedi. Her fotoğraf JPEG veya PNG biçiminde ve en fazla 10 MB olmalı.");
+      return;
+    }
+    setPhotoError("");
+    setFiles([...files, ...batch]);
+  }
 
   function review(entry: Submission, decision: "REQUEST_REVISION" | "APPROVE") {
     void run(async () => {
@@ -108,14 +148,9 @@ function Delivery({ task, owner, refresh, approved }: Props & { approved: () => 
             e.preventDefault();
             const body = new FormData(e.currentTarget);
             void run(async () => {
-              const input = body.get("photos");
-              if (input instanceof File && !input.name && !input.size) body.delete("photos");
-              const files = body.getAll("photos") as File[];
-              const count = files.length + body.getAll("retainedPhotoIds").length;
-              if (
-                count < 1 || count > 5 ||
-                files.some(p => !["image/jpeg", "image/png"].includes(p.type) || p.size > 10 * 1024 * 1024 || !p.size)
-              ) throw new Error("1–5 adet JPEG veya PNG seç. Her dosya en fazla 10 MB olmalı.");
+              body.delete("photos");
+              files.forEach(file => body.append("photos", file));
+              if (!total || total > 5) throw new Error("Teslim için 1–5 fotoğraf seç.");
               await api(base + "/evidence", { method: "POST", body });
             }, correcting ? "Düzeltmelerin gönderildi." : "Teslimin alındı.");
           }}
@@ -127,14 +162,39 @@ function Delivery({ task, owner, refresh, approved }: Props & { approved: () => 
                 <p className="notice warning">Düzeltme isteği · {current.revisionReason}</p>
                 <h3>Teslimini düzenle</h3>
                 <small>İşaretli fotoğraflar korunur. Değiştirmek istediğin fotoğrafın işaretini kaldırıp yenisini ekle.</small>
-                <Photos entry={current} editing />
+                <Photos entry={current} editing full={total >= 5} removed={removed} onKeep={(id, keep) => {
+                  setPhotoError("");
+                  setRemoved(keep ? removed.filter(item => item !== id) : [...removed, id]);
+                }} />
               </>
             )}
-            <label className="field">
-              {correcting ? "Yeni fotoğraf ekle (isteğe bağlı)" : "Fotoğraflar"}
-              <input name="photos" type="file" multiple required={!correcting} accept="image/png,image/jpeg" />
-              <small>Toplam 1–5 JPEG veya PNG · Dosya başına en fazla 10 MB. Kişisel bilgiler görünmemeli.</small>
-            </label>
+            <div className="field">
+              <span aria-live="polite">Fotoğraflar · {total}/5</span>
+              <div className="photo-tiles">
+                {files.map((file, i) => (
+                  <div className="photo-tile" key={i}>
+                    <Preview file={file} />
+                    <button type="button" aria-label={i + 1 + ". yeni fotoğrafı kaldır"}
+                      onClick={() => {
+                        setFiles(files.filter((_, index) => index !== i));
+                        setPhotoError("");
+                      }}>
+                      <X size={18} aria-hidden />
+                    </button>
+                  </div>
+                ))}
+                {total < 5 && (
+                  <label className="photo-tile photo-add">
+                    <Plus size={30} aria-hidden />
+                    Fotoğraf ekle
+                    <input name="photos" type="file" multiple required={!total}
+                      accept="image/png,image/jpeg" onChange={e => addPhotos(e.currentTarget)} />
+                  </label>
+                )}
+              </div>
+              {photoError && <small className="field-error" role="alert">{photoError}</small>}
+              <small>{total === 5 ? "Yeni fotoğraf eklemek için birini kaldır." : "Tek tek veya birden fazla fotoğraf seçebilirsin."} JPEG veya PNG · En fazla 10 MB/adet. Kişisel bilgiler görünmemeli.</small>
+            </div>
             <label className="field">
               Teslim notu
               <textarea
