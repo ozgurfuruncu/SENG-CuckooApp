@@ -4,7 +4,7 @@ Team 5 · [Source 2ad335b](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit
 
 [Machine-readable results](final-sonar.json) · [Integration PR #71](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71) · [Course submission index](../submissions/final.md)
 
-SonarQube Community Build 26.12.0.136340, CLI 8.5.0.16571, project `cuckoo-final`, analysis `0a49ea64-ea43-4358-a21c-5b2c9757c4ae`. The server returned **OK with zero evaluated conditions** on its first baseline. This gives no assurance about new code or security. All 11 findings remain open. The team should use the counts and dispositions below during the defense.
+SonarQube Community Build 26.12.0.136340, CLI 8.5.0.16571, project `cuckoo-final`, analysis `0a49ea64-ea43-4358-a21c-5b2c9757c4ae`. The server returned **OK with zero evaluated conditions** on its first baseline. This gives no assurance about new code or security. All 11 findings remain open.
 
 | Measure | Observed |
 | --- | --- |
