@@ -11,7 +11,7 @@
 - **Review.** On [81e7631](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/81e7631ca9d629d0cb6390edaf3b188d2510915d), Jumanah recorded [QA findings](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6508534510) and [approved](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6508550039). Elif [approved integration into develop](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/71#pullrequestreview-6510382475) for the budget-only pilot. Final acceptance of ADR-003 remains separate and pending.
 - **Merge.** After [PR checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51668637888), Elif merged #71 at [d931fae](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/d931fae7e08b11858db370118596d688554ae3ab). All five [post-merge checks](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51848774101) passed. The merged tree matches the reviewed tree.
 
-## One-command demonstration
+## Run locally
 
 From the root of a fresh copy of the reviewed source with Docker running, use a new project name and available default ports.
 
@@ -19,14 +19,14 @@ From the root of a fresh copy of the reviewed source with Docker running, use a 
 docker compose -p cuckoo-final-demo up --build -d --wait --wait-timeout 240
 ```
 
-Open [the local application](http://127.0.0.1:5173) and [database health](http://127.0.0.1:5173/api/v1/health). The prepared laptop uses [port 15178](http://127.0.0.1:15178) and project `cuckoo-demo-2312` instead. Use the same project name when issuing private registration links. Use different browser profiles and synthetic data.
+Open [the local application](http://127.0.0.1:5173) and [database health](http://127.0.0.1:5173/api/v1/health). Use the same project name when issuing private registration links. Use different browser profiles and synthetic data.
 
 ```sh
 docker compose -p cuckoo-final-demo exec -T backend python -m app.identity.cli invite creator@example.com --link
 docker compose -p cuckoo-final-demo exec -T backend python -m app.identity.cli invite taker@example.com --link
 ```
 
-Follow the [walkthrough](../teammate-review.md) for activation, sign-in, role enrollment, completion and recovery. Show the creator posting a permitted photo task, the taker applying, selection, private coordination, a correction with retained photos, and approval. Demonstrate a denied action and a reload from persisted state. The course rubric (BM 321 v2, pp. 2–3) asks for one-command operation and an in-class defense. The linked deployment is local. Public DNS, external monitoring and admission of real users remain outside this submission. [Operational prerequisites](../pilot-operations.md) still apply before any real use.
+Follow the [walkthrough](../teammate-review.md) for activation, sign-in, role enrollment, completion and recovery. The application runs locally. Public DNS, external monitoring and admission of real users remain outside this submission. [Operational prerequisites](../pilot-operations.md) still apply before any real use.
 
 ## Review and responsibility record
 
@@ -55,8 +55,6 @@ The technical lead confirmed on 25 December that the reviewed application govern
 
 [Requirements and tests](../pilot-requirements.md) · [OpenAPI](../../api/openapi.yaml) · [Architecture diagrams](../diagrams/pilot.md) · [ADR-004](../decisions/ADR-004-photo-pilot.md) · [ADR-005](../decisions/ADR-005-shared-identity-and-revisions.md) · [Backlog](../product-backlog.md) · [Earlier submissions](README.md)
 
-## Defense and publication
+## Publication
 
-Elif explains permission and budget scope. Aslı follows a requirement to its issue and test. Emir starts Compose and explains the two-database restore. Özgür demonstrates the role journeys. Emmanuel explains assignment races and versioned evidence. Jumanah shows a denied request and the difference between unit coverage and end-to-end results. Discuss why the initial SonarQube gate evaluated no conditions and why predictable development credentials keep this stack local.
-
-Use the [protected branch process](../branch-process.md). Promote via a reviewed develop-to-main PR. Verify main CI and compare the assessed source with the analyzed tree, repeating analysis if it changed. Publish and verify a new annotated sprint tag only on the approved commit. Record the actual promotion, checks, review and tag links in the submission receipt. The in-class demonstration, defense and individual peer assessment remain human deliverables.
+Use the [protected branch process](../branch-process.md). Promote via a reviewed develop-to-main PR. Verify main CI and compare the assessed source with the analyzed tree, repeating analysis if it changed. Publish and verify a new annotated sprint tag only on the approved commit. Record the actual promotion, checks, review and tag links in the submission receipt. The team submits the project and completes individual peer assessments separately.

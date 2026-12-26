@@ -13,9 +13,7 @@ Allow about 20 minutes after the first build. Run a private copy on your compute
 
 ## 2. Start the app
 
-**On the prepared presentation laptop** · The separate `cuckoo-demo-2312` project uses [port 15178](http://127.0.0.1:15178). If its [health check](http://127.0.0.1:15178/api/v1/health) succeeds, skip startup and use `-p cuckoo-demo-2312` in every command from step 3 onward. To rebuild that copy use the alternate port settings below and the same project name. Use fresh browser profiles for the demo. Local projects on different ports of the same hostname can share cookies.
-
-**On a teammate's machine** · Use the procedure below.
+Use separate browser profiles for the two accounts. Local projects on different ports of the same hostname can share cookies.
 
 From the project root run this single command.
 
@@ -31,7 +29,7 @@ docker compose -f docker-compose.yml -p cuckoo-course-review ps -a
 
 Expect `db`, `backend` and `frontend` to be healthy. The one-time `migrate` container should show **Exited (0)**. The separate `docker-compose.production.yml` needs HTTPS, certificates and secrets. Leave it out of this review.
 
-**If 5173 or 8000 is busy**, set these in PowerShell before running the same startup command. These are the ports used in the course rehearsal.
+**If 5173 or 8000 is busy**, set these in PowerShell before running the same startup command.
 
 ```powershell
 $env:BOOTSTRAP_WEB_PORT="15178"
@@ -43,7 +41,7 @@ In Bash or zsh use `export BOOTSTRAP_WEB_PORT=15178 BOOTSTRAP_API_PORT=18098 CUC
 
 ## 3. Invite and register two people
 
-On a fresh database there is no default password or public signup. You act as the local invitation operator. Before screen sharing, run each command once and privately open the resulting links in their respective browsers. Local links work only on the machine running the app.
+On a fresh database there is no default password or public signup. You act as the local invitation operator. Run each command once and open the private links in separate browser profiles. Local links work only on the machine running the app.
 
 ```sh
 docker compose -f docker-compose.yml -p cuckoo-course-review exec -T backend python -m app.identity.cli invite creator@example.com --link

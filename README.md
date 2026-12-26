@@ -24,15 +24,16 @@ describe the previous sprint states.
 
 ## Project status
 
-`main` contains the Sprint 3 MVP. Check out the `sprint-3` tag to reproduce the
-assessed version. `develop` is the Sprint 4 development baseline.
+The Sprint 4 pilot is integrated on `develop`. Follow the
+[promotion PR](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/73) for publication to `main`.
+The [assessed Sprint 3 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) stays available from the `sprint-3` tag.
 
 | Sprint | What it delivered | Where to look |
 | --- | --- | --- |
 | 1 | Project scope, team roles, architecture, initial API contract, and a tested health endpoint. | [Submission and evidence](docs/submissions/README.md) |
 | 2 | Requirements, design, and a Turkish browser prototype for both roles using fictional data. | [Sprint 2 submission](docs/submissions/sprint-2.md) |
 | 3 | Live signup and profiles, task discovery and applications, assignment, private evidence and revisions, and simulated hold and release. Task takers choose a city at signup and can edit it in Profile. GitHub Actions verified the live browser workflow and the 50% backend unit-test coverage gate. | [Assessed version](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) · [Submission report](docs/submissions/sprint-3.md) |
-| 4 | In progress on `develop`. Simulated milestone payments, employer statistics, and the task creation, refresh, and payment display updates are integrated. My Applications, applicant names, cancellation, and task history are pending. | [Sprint 4 handoff](docs/sprint-4-handoff.md) · [Proposed assignments](docs/sprint-4-task-distribution.md) · [Milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
+| 4 | Invitation-only photo pilot with two separately enrolled roles, My Applications, private applicant profiles and messages, cancellation, task history, and versioned photo evidence. Budgets use integer kuruş. | [Final course candidate](docs/submissions/final.md) · [Requirements traceability](docs/submissions/final-traceability.md) · [Sprint 4 handoff](docs/sprint-4-handoff.md) · [Milestone](https://github.com/ozgurfuruncu/SENG-CuckooApp/milestone/1) |
 
 ## Run the pilot locally
 
