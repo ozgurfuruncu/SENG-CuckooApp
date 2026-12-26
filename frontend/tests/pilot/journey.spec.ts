@@ -215,6 +215,14 @@ test("theme, one account across tabs, revocation and profile persistence", async
   await tab.locator("#description").fill("Fotoğrafçılık öğrencisiyim.");
   await tab.getByRole("button", { name: "Beceri ekle" }).click();
   const skill = tab.getByLabel("Yeni beceri", { exact: true });
+  const suggestions = tab.getByRole("group", { name: "Önerilen beceriler" });
+  await skill.fill("kad");
+  await expect(suggestions.getByRole("button")).toHaveCount(1);
+  await suggestions.getByRole("button", { name: "Kadraj" }).click();
+  await expect(skill).toHaveValue("");
+  await expect(suggestions.getByRole("button", { name: "Kadraj" })).toHaveCount(0);
+  await tab.getByRole("button", { name: "Kadraj becerisini kaldır" }).click();
+  await expect(suggestions.getByRole("button", { name: "Kadraj" })).toBeVisible();
   await skill.fill("İç çekim");
   await skill.press("Enter");
   await skill.fill(" iç çekim ");

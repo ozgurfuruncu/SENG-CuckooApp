@@ -31,6 +31,27 @@
 }
 .skill-chip button:hover { background: var(--surface); color: var(--danger) }
 .skill-editor + .row input { flex: 1 1 165px }
+.skill-editor:has(+ .row):empty { display: none }
+.skill-suggestions { display: flex; flex-wrap: wrap; gap: 8px }
+.skill-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.skill-suggestions svg { color: var(--brand) }
+.skill-suggestions button:is(:hover,:focus-visible) {
+  background: var(--soft);
+  color: var(--brand);
+  border-color: var(--brand);
+}
 .shared-choices label {
   margin-top: 12px;
   padding: 14px;
