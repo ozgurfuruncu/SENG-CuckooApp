@@ -100,7 +100,7 @@ official course submission remain pending in the repository record.
 | Backend and frontend implementation | [PR #52](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/52) covers the workflow through simulated hold. [PR #53](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/53) adds the evidence backend. [PR #57](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/57) merged the live upload, revision and completion screens into `develop` at `ce91ccc`. [OpenAPI](../../api/openapi.yaml) |
 | Test and coverage evidence | Before D9, [PR #57 CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883) passed all five checks. The [backend report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883/artifacts/16698322742) recorded 112 passes and 37 unit tests at 58.30% line coverage. The [live browser report](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49166943883/artifacts/16698203458) recorded the full evidence journey. [CI on the merged develop commit](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49233875186) also passed. |
 | Assessed commit and tag | [PR #58](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58) merged into main at `2b2177c6be2c1323937d5be0e17a15b0768ac5b4`. The annotated [sprint-3 tag](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-3) was published and remotely verified. [Final CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163) passed. |
-| Working application and demo | The Compose web app runs at `http://localhost:5173` with the [live-mode configuration](../development.md#run-the-live-sprint-3-checkpoint-in-compose). Use synthetic images for the assessment. |
+| Working application and demo | The Compose web app runs at `http://localhost:5173` with the [live-mode configuration](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/2b2177c6be2c1323937d5be0e17a15b0768ac5b4/docs/development.md#run-the-live-sprint-3-checkpoint-in-compose). Use synthetic images for the assessment. |
 | Final submission review | [Browser integration review](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/57) · [D9 review](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/59) · [Promotion review on `b69100f`](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/58#pullrequestreview-6330324230) · [Review of the QA documentation added before promotion](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64#pullrequestreview-6330460723) · [Release evidence PR #65](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/65) |
 
 The assessed tag passed 125 backend tests against PostgreSQL and the live API.
@@ -109,7 +109,7 @@ browser test verified the required signup city, profile city updates, and the
 evidence and completion journey. The D9 candidate also recorded 43 frontend
 unit tests and 26 browser tests. [Assessed CI](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/49286040163) ·
 [QA evidence for the candidate](https://github.com/ozgurfuruncu/SENG-CuckooApp/pull/64) ·
-[Reproduction commands](../development.md#run-the-live-sprint-3-checkpoint-in-compose)
+[Reproduction commands](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/2b2177c6be2c1323937d5be0e17a15b0768ac5b4/docs/development.md#run-the-live-sprint-3-checkpoint-in-compose)
 
 ## Submission closeout status
 
