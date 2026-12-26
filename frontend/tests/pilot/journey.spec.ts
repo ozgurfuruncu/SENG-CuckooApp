@@ -427,8 +427,27 @@ for (const category of ["PRODUCT_PHOTO", "VEHICLE_PHOTO_CHECK"] as const) {
           await expect(worker.locator("textarea[name=notes]")).toHaveValue(scenario.first);
           await expect(worker.locator("[name=retainedPhotoIds]")).toBeChecked();
         }
-        if (!revision || category === "VEHICLE_PHOTO_CHECK")
-          await worker.locator("input[name=photos]").setInputFiles(photo);
+        if (!revision || category === "VEHICLE_PHOTO_CHECK") {
+          const picker = worker.locator("input[name=photos]");
+          const previews = worker.locator(".photo-tile img");
+          const chooser = worker.waitForEvent("filechooser");
+          await worker.getByText("Fotoğraf ekle", { exact: true }).click();
+          await (await chooser).setFiles(photo);
+          await expect(previews).toHaveCount(1);
+          await expect(previews.first()).toHaveJSProperty("naturalWidth", 1);
+          const second = { ...photo, name: "second.png" };
+          await picker.setInputFiles(second);
+          await expect(previews).toHaveCount(2);
+          await picker.setInputFiles([photo, second, photo, second]);
+          await expect(worker.getByText(/Seçim eklenmedi/)).toBeVisible();
+          await expect(previews).toHaveCount(2);
+          await picker.setInputFiles(revision ? [photo, second] : [photo, second, photo]);
+          await expect(picker).toHaveCount(0);
+          const remove = worker.getByRole("button", { name: /yeni fotoğrafı kaldır/ });
+          for (let i = revision ? 3 : 4; i > 0; i--) await remove.last().click();
+          await expect(picker).toBeVisible();
+          await expect(previews).toHaveCount(1);
+        }
         await worker.locator("textarea[name=notes]").fill(notes);
         await worker.locator("input[name=permissionConfirmed]").check();
         await worker.getByRole("button", { name: revision ? "Düzeltmeleri gönder" : "Teslim et" }).click();
