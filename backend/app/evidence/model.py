@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, computed_field
+from pydantic import AwareDatetime, BaseModel, Field, computed_field
 from sqlalchemy import Boolean, Column, DateTime, Integer, LargeBinary, MetaData, String, Table, Text
 
 from ..tasks.model import as_utc
@@ -14,6 +14,7 @@ evidence_submissions = Table(
     Column("id", String(32), primary_key=True),
     Column("task_id", String(32), nullable=False),
     Column("worker_id", String(32), nullable=False),
+    Column("version", Integer(), nullable=False),
     Column("notes", Text, nullable=False),
     Column("permission_confirmed", Boolean, nullable=False),
     Column("submitted_at", DateTime(timezone=True), nullable=False),
@@ -34,6 +35,15 @@ evidence_photos = Table(
 )
 
 
+version_photos = Table(
+    "evidence_version_photos",
+    MetaData(),
+    Column("evidence_id", String(32), primary_key=True),
+    Column("photo_id", String(32), primary_key=True),
+    Column("position", Integer(), nullable=False),
+)
+
+
 class EvidencePhoto(BaseModel):
     id: str
     mediaType: PhotoMediaType
@@ -41,6 +51,8 @@ class EvidencePhoto(BaseModel):
 
 class EvidenceSubmission(BaseModel):
     id: str
+    submissionId: str
+    version: int = Field(ge=1)
     taskId: str
     workerId: str
     notes: str
@@ -54,9 +66,11 @@ class EvidenceSubmission(BaseModel):
         return len(self.photos)
 
 
-def submission_from_row(row, photos: list[EvidencePhoto]) -> EvidenceSubmission:
+def submission_from_row(row, photos: list[EvidencePhoto], submission_id: str) -> EvidenceSubmission:
     return EvidenceSubmission(
         id=row.id,
+        submissionId=submission_id,
+        version=row.version,
         taskId=row.task_id,
         workerId=row.worker_id,
         notes=row.notes,

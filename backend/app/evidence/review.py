@@ -1,19 +1,17 @@
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import update
 
 from ..foundation.problems import Problem, problem_spec
-from ..identity.account import Profile, Role
-from ..identity.routes import current_profile, require_role
-from ..tasks.model import PaymentSimulationStatus, Task, TaskStatus, fetch_task, require_task_owner, task_from_row, tasks
+from ..identity.routes import Creator
+from ..tasks.model import record_event, Task, TaskStatus, fetch_task, require_task_owner, task_from_row, tasks
 from .model import evidence_submissions
 
 
 router = APIRouter(tags=["Task reviews"])
-Principal = Annotated[Profile, Depends(current_profile)]
 
 
 class ReviewRequest(BaseModel):
@@ -23,13 +21,15 @@ class ReviewRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_revision_reason(self) -> "ReviewRequest":
+        if "\x00" in self.evidenceId or "\x00" in self.note:
+            raise ValueError("Invalid character")
         if self.decision == "REQUEST_REVISION" and not self.note.strip():
             raise ValueError("A revision requires a reason")
         return self
 
 
 def review_conflict() -> Problem:
-    return Problem(409, "EVIDENCE_REVIEW_CONFLICT", "Review requires the current evidence submission and an active hold")
+    return Problem(409, "EVIDENCE_REVIEW_CONFLICT", "Review requires the current evidence submission")
 
 
 @router.post(
@@ -45,12 +45,11 @@ def review_conflict() -> Problem:
         409: problem_spec("Domain conflict or invalid lifecycle transition"),
     },
 )
-def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, actor: Principal) -> Task:
-    require_role(actor, Role.EMPLOYER)
+def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, actor: Creator) -> Task:
     with request.app.state.database_engine.begin() as connection:
         task = fetch_task(connection, taskId, lock=True)
         require_task_owner(actor, task)
-        if task.status != TaskStatus.EVIDENCE_SUBMITTED or task.payment_simulation_status != PaymentSimulationStatus.HELD_SIMULATED:
+        if task.status != TaskStatus.EVIDENCE_SUBMITTED:
             raise review_conflict()
 
         reviewed_at = datetime.now(UTC)
@@ -72,7 +71,6 @@ def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, act
         if body.decision == "APPROVE":
             changes = {
                 "status": TaskStatus.COMPLETED,
-                "payment_simulation_status": PaymentSimulationStatus.RELEASED_SIMULATED,
                 "terminal_at": reviewed_at,
             }
         else:
@@ -80,4 +78,5 @@ def review_task_evidence(request: Request, taskId: str, body: ReviewRequest, act
         reviewed_task = connection.execute(
             update(tasks).where(tasks.c.id == taskId).values(**changes).returning(tasks),
         ).one()
-        return task_from_row(reviewed_task)
+        record_event(connection, taskId, actor.id, changes["status"])
+        return task_from_row(reviewed_task, viewer_id=actor.id, detail=True)

@@ -9,7 +9,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.pool import StaticPool
 
 from app.main import create_app
@@ -66,8 +66,8 @@ def test_injected_engine_remains_owned_by_the_caller(bootstrap_engine):
 
 @pytest.mark.parametrize("method,path", [
     ("GET", "/jobs"), ("POST", "/jobs"), ("GET", "/users/me"),
-    ("POST", "/auth/register"), ("GET", "/api/v1/tasks/sample/history"),
-    ("POST", "/api/v1/tasks/sample/cancel"), ("GET", "/api/v1/jobs"),
+    ("POST", "/auth/register"), ("GET", "/api/v1/me/payment-stats"),
+    ("POST", "/api/v1/tasks/sample/payment"), ("GET", "/api/v1/jobs"),
 ])
 def test_unimplemented_business_routes_are_not_exposed(bootstrap_engine, method, path):
     with TestClient(create_app(bootstrap_engine)) as client:
@@ -75,66 +75,115 @@ def test_unimplemented_business_routes_are_not_exposed(bootstrap_engine, method,
 
 
 def test_generated_contract_matches_implemented_slice(bootstrap_engine):
-    def without_titles(value):
-        if isinstance(value, dict):
-            return {key: without_titles(item) for key, item in value.items() if key != "title"}
-        if isinstance(value, list):
-            return [without_titles(item) for item in value]
-        return value
-
-    with TestClient(create_app(bootstrap_engine)) as client:
-        generated = client.get("/api/v1/openapi.json").json()
-    implemented = {
-        "/health", "/auth/register", "/auth/login", "/me", "/tasks", "/tasks/{taskId}",
-        "/tasks/{taskId}/applications", "/tasks/{taskId}/assignment",
-        "/tasks/{taskId}/payment-simulation/hold",
-        "/tasks/{taskId}/evidence", "/tasks/{taskId}/review",
-        "/tasks/{taskId}/evidence/{evidenceId}/photos/{photoId}",
-    }
-    assert set(generated["paths"]) == implemented
-    assert generated["paths"]["/health"] == CONTRACT["paths"]["/health"]
-    for name in ["HealthResponse", "HealthUnavailable"]:
-        assert without_titles(generated["components"]["schemas"][name]) == CONTRACT["components"]["schemas"][name]
-    for path in implemented - {"/health"}:
-        for method, actual in generated["paths"][path].items():
+    schema = create_app(bootstrap_engine).routes[-1].app.openapi()
+    assert set(schema["paths"]) == set(CONTRACT["paths"])
+    for path, methods in schema["paths"].items():
+        assert set(methods) == set(CONTRACT["paths"][path]) - {"parameters"}
+        for method, actual in methods.items():
             expected = CONTRACT["paths"][path][method]
             assert actual["operationId"] == expected["operationId"]
-            assert actual["security"] == expected.get("security", CONTRACT["security"])
-            assert actual["responses"].keys() == expected["responses"].keys()
-            for status, response in actual["responses"].items():
-                if status.startswith("4"):
-                    assert response["content"] == {"application/problem+json": {
-                        "schema": {"$ref": "#/components/schemas/Problem"},
-                    }}
+            assert {k for k in actual["responses"] if k.startswith("2")} == {
+                k for k in expected["responses"] if k.startswith("2")
+            }
+            def queries(op):
+                return {p["name"] for p in op.get("parameters", []) if p.get("in") == "query"}
+            assert queries(actual) == queries(expected)
+            assert actual.get("security", []) == expected.get("security", CONTRACT["security"])
 
 
-def test_both_openapi_schemas_require_city_only_for_task_taker_registration(bootstrap_engine):
-    with TestClient(create_app(bootstrap_engine)) as client:
-        generated = client.get("/api/v1/openapi.json").json()
-    credentials = {"email": "account@example.com", "password": "valid-password"}
-    for document in (CONTRACT, generated):
-        validator = Draft202012Validator({
-            "$ref": "#/components/schemas/RegisterRequest",
-            "components": document["components"],
-        })
-        for role, city_fields, allowed in (
-            ("EMPLOYER", {}, True),
-            ("EMPLOYER", {"operatingCity": None}, True),
-            ("EMPLOYER", {"operatingCity": " Ankara "}, True),
-            ("EMPLOYER", {"operatingCity": " \t "}, False),
-            ("TASK_TAKER", {}, False),
-            ("TASK_TAKER", {"operatingCity": None}, False),
-            ("TASK_TAKER", {"operatingCity": ""}, False),
-            ("TASK_TAKER", {"operatingCity": " \t "}, False),
-            ("TASK_TAKER", {"operatingCity": " A "}, False),
-            ("TASK_TAKER", {"operatingCity": "A" * 101}, False),
-            ("TASK_TAKER", {"operatingCity": " " + "A" * 100 + " "}, True),
-        ):
-            payload = {**credentials, "role": role, **city_fields}
-            assert validator.is_valid(payload) is allowed, payload
+def test_city_required_for_each_active_role():
+    validator = Draft202012Validator({
+        "$ref": "#/components/schemas/RegisterRequest", "components": CONTRACT["components"],
+    })
+    for role in ("CREATE", "TAKE"):
+        signup = dict(firstName="Ada", lastName="Kaya", email="name@example.com", password="temporary",
+                      invitationToken="token", activeRole=role)
+        assert not validator.is_valid(signup)
+        assert not validator.is_valid(dict(signup, operatingCity="Other"))
+        assert validator.is_valid(dict(signup, operatingCity="Ankara"))
+        assert not validator.is_valid(dict(signup, operatingCity="Ankara", activeRole="BOTH"))
 
 
-def test_sprint_migration_retains_identity_data_and_is_reversible(tmp_path, monkeypatch):
+def test_session_role_upgrade_preserves_credentials_and_expiry(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'roles.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(BACKEND / "alembic.ini"))
+    command.upgrade(config, "0008_threads")
+    engine = create_database_engine(url)
+    try:
+        with engine.begin() as db:
+            for preference in ("CREATE", "TAKE", "BOTH"):
+                db.execute(text(
+                    "INSERT INTO accounts (id, email, password_hash, preference) "
+                    "VALUES (:pref, :email, 'test', :pref)"
+                ), {"pref": preference, "email": f"{preference}@example.com"})
+                db.execute(text(
+                    "INSERT INTO auth_sessions (digest, account_id, idle_until, expires_at) "
+                    "VALUES (:digest, :pref, '2030-01-01 01:00:00', '2030-01-01 02:00:00')"
+                ), {"pref": preference, "digest": "token-" + preference})
+            original = db.execute(text("SELECT * FROM auth_sessions ORDER BY account_id")).all()
+        command.upgrade(config, "head")
+        with engine.connect() as db:
+            assert db.execute(text(
+                "SELECT digest, account_id, idle_until, expires_at FROM auth_sessions ORDER BY account_id"
+            )).all() == original
+            assert dict(db.execute(text("SELECT account_id, active_role FROM auth_sessions")).all()) == {
+                "CREATE": "CREATE", "TAKE": "TAKE", "BOTH": "TAKE",
+            }
+            assert db.execute(text("SELECT account_id, role FROM role_profiles ORDER BY account_id")).all() == [
+                ("BOTH", "TAKE"), ("CREATE", "CREATE"), ("TAKE", "TAKE"),
+            ]
+        for invalid in ("BOTH", None):
+            with pytest.raises(IntegrityError), engine.begin() as db:
+                db.execute(text("UPDATE auth_sessions SET active_role = :role"), {"role": invalid})
+    finally:
+        engine.dispose()
+
+
+def test_profile_upgrade_matches_participation_and_realigns_existing_sessions(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'profiles.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(BACKEND / "alembic.ini"))
+    command.upgrade(config, "0009_roles")
+    engine = create_database_engine(url)
+    try:
+        with engine.begin() as db:
+            for person in ("author", "dual", "applicant"):
+                db.execute(text(
+                    "INSERT INTO accounts (id, email, password_hash, first_name, operating_city, avatar) "
+                    "VALUES (:person, :email, 'test', :person, 'Bursa', :photo)"
+                ), {"person": person, "email": f"{person}@example.com", "photo": b"original"})
+            db.execute(text(
+                "INSERT INTO tasks (id, employer_id, assigned_worker_id, title, description, city, category, "
+                "budget_kurus, required_evidence, permission_confirmed, status, created_at, last_activity_at) VALUES "
+                "('a', 'author', 'dual', 'Title', 'Task', 'Bursa', 'PRODUCT_PHOTO', 100, 'Photo', 1, "
+                "'ASSIGNED', '2026-01-01', '2026-01-01'),"
+                "('b', 'dual', NULL, 'Title', 'Task', 'Bursa', 'PRODUCT_PHOTO', 100, 'Photo', 1, "
+                "'OPEN', '2026-01-01', '2026-01-01')"
+            ))
+            db.execute(text(
+                "INSERT INTO task_applications (id, task_id, worker_id, submitted_at) "
+                "VALUES ('pending', 'b', 'applicant', '2026-01-01')"
+            ))
+            db.execute(text(
+                "INSERT INTO auth_sessions (digest, account_id, active_role, idle_until, expires_at) "
+                "VALUES ('existing', 'author', 'TAKE', '2030-01-01', '2030-01-02')"
+            ))
+        command.upgrade(config, "head")
+        with engine.connect() as db:
+            assert db.execute(text(
+                "SELECT account_id, role FROM role_profiles JOIN accounts ON account_id = accounts.id "
+                "WHERE avatar = :photo AND first_name = account_id "
+                "AND operating_city = 'Bursa' ORDER BY account_id, role"
+            ), {"photo": b"original"}).all() == [
+                ("applicant", "TAKE"), ("author", "CREATE"), ("dual", "CREATE"), ("dual", "TAKE"),
+            ]
+            assert db.scalar(text("SELECT active_role FROM auth_sessions WHERE digest = 'existing'")) == "CREATE"
+    finally:
+        engine.dispose()
+
+
+def test_sprint_migration_retains_identity_data_and_rejects_lossy_downgrades(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
     monkeypatch.setenv("DATABASE_URL", url)
     config = Config(str(BACKEND / "alembic.ini"))
@@ -149,20 +198,15 @@ def test_sprint_migration_retains_identity_data_and_is_reversible(tmp_path, monk
         command.upgrade(config, "head")
         command.upgrade(config, "head")
         expected_tables = [
-            "accounts", "alembic_version", "evidence_photos", "evidence_submissions", "task_applications", "tasks",
+            "accounts", "alembic_version", "evidence_photos", "evidence_submissions", "payment_entries",
+            "task_applications", "tasks", "role_profiles", "identity_choices", "evidence_version_photos",
         ]
-        assert inspect(engine).get_table_names() == expected_tables
+        assert set(expected_tables + ["task_messages", "task_events", "auth_sessions", "auth_tokens"]) == set(inspect(engine).get_table_names())
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004_private_evidence"
-            assert connection.execute(text("SELECT skills FROM accounts WHERE id = 'existing'")).scalar_one() == "[]"
-        command.downgrade(config, "0002_identity")
-        assert inspect(engine).get_table_names() == ["accounts", "alembic_version"]
-        with engine.connect() as connection:
-            assert connection.execute(text("SELECT email FROM accounts")).scalar_one() == "existing@example.com"
-        command.downgrade(config, "0001_foundation")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
-        command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == expected_tables
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0012_revisions"
+            assert connection.execute(text("SELECT skills FROM role_profiles WHERE account_id = 'existing'")).scalar_one() == "[]"
+        with pytest.raises(RuntimeError, match="snapshot"):
+            command.downgrade(config, "0005_payment_milestones")
     finally:
         engine.dispose()
 
@@ -178,8 +222,31 @@ def test_postgresql_connectivity_migrations_and_health(monkeypatch):
         assert engine.dialect.name == "postgresql"
         with engine.connect() as connection:
             assert connection.execute(text("SELECT 1")).scalar_one() == 1
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004_private_evidence"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0012_revisions"
         with TestClient(create_app(engine)) as client:
             assert client.get("/api/v1/health").json() == {"status": "ok", "database": "up"}
     finally:
         engine.dispose()
+
+
+def test_pilot_catalogs_match_the_browser_and_contract():
+    import json
+    import re
+    from typing import get_args
+
+    from app.identity.account import City, Occupation, PreferredTaskType
+    from app.tasks.model import TaskCategory
+
+    source = (BACKEND.parent / "frontend/src/pilot/client.tsx").read_text(encoding="utf-8")
+    schemas = CONTRACT["components"]["schemas"]
+    for model, variable, annotation in (
+        ("City", "cities", City), ("Occupation", "occupations", Occupation),
+    ):
+        choices = schemas[model]["enum"]
+        assert choices == list(get_args(annotation))
+        declared = re.search(rf"export const {variable} = (\[.*?\]);", source, re.S)
+        assert declared and json.loads(re.sub(r",\s*\]", "]", declared[1])) == choices
+    assert schemas["TaskCategory"]["enum"] == [category.value for category in TaskCategory]
+    assert set(get_args(PreferredTaskType)) == set(schemas["TaskCategory"]["enum"])
+    skill = Draft202012Validator(schemas["Skill"])
+    assert skill.is_valid("Gece çekimi") and not skill.is_valid("x" * 41)

@@ -1,0 +1,4 @@
+﻿.delivery-photo { min-width: 0 }
+.delivery-photo .check { padding-block: 10px }
+.delivery-history summary { color: var(--brand); font-weight: 620; padding-block: 8px }
+.delivery-history article + article { margin-top: 20px }

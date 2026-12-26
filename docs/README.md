@@ -1,6 +1,19 @@
 # Cuckoo documentation
 
-Sprint 1 repository closeout is complete. Start with the
+## Current pilot
+
+- [Final course submission](submissions/final.md) links the reviewed scope, contributor records, test results, and technical debt. The [traceability matrix](submissions/final-traceability.md) maps requirements to tests and open criteria.
+- [Teammate walkthrough](teammate-review.md) covers local startup, invitations and the two-account workflow. [Development and Compose setup](development.md) covers the tools and verification commands. Compose runs the web app, FastAPI and PostgreSQL together.
+- [Pilot requirements](pilot-requirements.md), [architecture diagrams](diagrams/pilot.md), [OpenAPI 0.6.0](../api/openapi.yaml) and the [shared identity and revision decision](decisions/ADR-005-shared-identity-and-revisions.md) describe the current budget-only photo workflow.
+- [Course readiness](course-readiness.md), the [verification record](pilot-verification.md) and the [project backlog](product-backlog.md) record the evidence and remaining work.
+
+## Earlier sprint submissions
+
+The [Sprint 4 handoff](sprint-4-handoff.md) records the work identified before the
+pilot integration. The [Sprint 3 publication record](submissions/README.md#sprint-3-final-submission-and-release-verification)
+links the assessed tag, tests and demo instructions.
+
+For Sprint 1 repository closeout, see the
 [submission and verified evidence index](submissions/README.md), the
 [published sprint-1 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-1)
 and [closeout record](submissions/manual-closeout.md). The
@@ -24,10 +37,6 @@ the [completed checklist](sprint-1-checklist.md) points to actual final evidence
 - [Labelled system context](diagrams/system-context.svg), [accepted architecture](decisions/ADR-001-architecture.md) and [MVP boundary](decisions/ADR-002-mvp-boundary.md).
 - [Contract reconciliation](contract-reconciliation.md) and [draft API examples](api-examples.md).
 - [Branch process](branch-process.md) and [publication guidance](release/README.md).
-
-The running API implements health and database readiness. The integrated
-frontend demonstrates the proposed business journeys with a browser-local mock.
-Business implementation follows reviewed requirements and contract decisions.
 
 ## Historical evidence
 

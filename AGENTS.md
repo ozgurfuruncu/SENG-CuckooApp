@@ -2,10 +2,12 @@
 
 For work after Sprint 2, start with the [Sprint 3 handoff](docs/sprint-3-handoff.md)
 for the delivered baseline, current repository entry points and story readiness.
+Use the [Sprint 4 handoff](docs/sprint-4-handoff.md) for the assessed Sprint 3
+tag, the active develop contract and the carryover work.
 
 1. Treat `api/openapi.yaml` and the linked GitHub issue acceptance criteria as the implementation contract.
 2. Do not expand MVP scope without an explicit architecture decision/issue.
-3. Preserve the modular-monolith boundary: identity/profile, tasks, applications/assignment, evidence/reviews, simulated-payment.
+3. Preserve the modular-monolith boundary: identity/profile, tasks, applications/assignment, evidence/reviews, payments (simulated provider only; see ADR-003).
 4. Never implement real payments, escrow, identity verification, vehicle custody, professional inspection or legal representation.
 5. Keep occupation, skills and operating city clearly self-declared.
 6. Every behavior change requires tests. Authorization/state-transition changes require negative tests.

@@ -1,13 +1,15 @@
 # Contract baseline and later-feature decisions
 
-The current implementation contract is [api/openapi.yaml](../api/openapi.yaml),
-OpenAPI 3.1 / API 0.2.1-draft. Sprint 1 delivered `GET /health` under `/api/v1`.
-Sprint 3 PR #52 adds registration, sign-in, caller profile, task posting and
-discovery, applications, assignment and simulated hold under the same base.
-The Sprint 3 evidence slice adds participant-only upload and viewing, revision,
-and atomic approval with simulated release. Explicit Alembic revisions own
-persistence.
-[Technical confirmations](specs/sprint-3-technical-confirmations.md)
+The running contract follows the checked-out [OpenAPI](../api/openapi.yaml).
+The assessed `sprint-3` tag uses API `0.2.1-draft`, with simulated hold and
+release, private evidence, and required city for new task takers.
+Post-tag `develop` uses API `0.3.0-draft`. PR #63 replaces the hold endpoint
+with `POST /tasks/{taskId}/payment`, changes `Task.paymentSimulationStatus`
+to `Task.paymentStatus`, and adds `GET /me/payment-stats`. Migration
+`0005_payment_milestones` maps existing state and backfills the simulated
+ledger. [Assessed OpenAPI](https://github.com/ozgurfuruncu/SENG-CuckooApp/blob/sprint-3/api/openapi.yaml) ·
+[Payment decision](decisions/ADR-003-payment-milestones.md) ·
+[Sprint 4 handoff](sprint-4-handoff.md)
 
 The old /jobs app, WORKER/ADMIN roles and three-category flow were removed from the
 working tree during authorized cleanup. Their source history and the archived
@@ -17,13 +19,13 @@ For later reviewed issues, resolve these existing specification questions before
 implementation:
 
 - Retention of abandoned evidence and any backup copies before using real photos.
-- Discovery defaults, role-appropriate task fields and history visibility.
+- Participant task history, caller-only application statuses and applicant name visibility.
 
-Confirmed baseline: VEHICLE_PHOTO_CHECK only; EMPLOYER/TASK_TAKER; worker applications
-then exactly one employer-selected applicant; explicit simulated hold; evidence
-and approval before atomic completion/simulated release. US-11 duplicate terminal
-cancellation returns conflict under the canonical state policy. Occupation, skills
-and operating city remain self-declared. Ratings/recommender/messaging are deferred.
+The active scope is `VEHICLE_PHOTO_CHECK`. Employers select one task taker,
+fund the task using the simulated provider, review private evidence and
+approve completion. US-11 cancellation and US-12 task history are specified
+in OpenAPI for later implementation. Occupation, skills and operating city
+are self-declared. Ratings, recommendations and messaging remain deferred.
 
 The draft API baseline is a Sprint 1 deliverable; full endpoint implementation is
 not. No additional product scope or real-money integration is introduced by cleanup.

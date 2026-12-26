@@ -24,7 +24,10 @@ def check_http():
     with urllib.request.urlopen(f"http://127.0.0.1:{api_port}/api/v1/health", timeout=10) as response:
         assert json.load(response) == {"status": "ok", "database": "up"}
     with urllib.request.urlopen(f"http://127.0.0.1:{web_port}", timeout=10) as response:
-        assert "<title>Cuckoo</title>" in response.read().decode()
+        page = response.read().decode()
+        assert "<title>Cuckoo " in page and 'rel="icon"' in page
+    with urllib.request.urlopen(f"http://127.0.0.1:{web_port}/api/v1/health", timeout=10) as response:
+        assert response.status == 200
 
 
 def scalar(sql):
@@ -39,7 +42,7 @@ if __name__ == "__main__":
         run("up", "--build", "--wait", "--wait-timeout", "180")
         check_http()
         run("exec", "-T", "backend", "alembic", "upgrade", "head")
-        assert scalar("SELECT version_num FROM alembic_version") == "0004_private_evidence"
+        assert scalar("SELECT version_num FROM alembic_version") == "0012_revisions"
         # Test-only table in this explicit isolated project; no production/legacy DB.
         scalar("CREATE TABLE IF NOT EXISTS bootstrap_smoke_probe (id text PRIMARY KEY)")
         scalar(f"INSERT INTO bootstrap_smoke_probe VALUES ('{marker}')")

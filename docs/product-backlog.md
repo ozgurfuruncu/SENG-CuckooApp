@@ -1,8 +1,21 @@
 # Initial Product Backlog
 
-Current scope: US-01..US-13 describe the bounded journey. **US-14 (ratings) and
-US-15 (suggestions) are deferred**, regardless of their historical priority below;
-no API operation or implementation is authorized for them. The updated submission
+## Future development · outside the 0.6 pilot
+
+These are discussion items only. They carry no implementation commitment or new acceptance criteria for the current sprint.
+
+| Future item | Intended user outcome | Decisions needed before development |
+| --- | --- | --- |
+| Exceptional circumstances support | Either participant can request help when a task cannot follow the ordinary correction or cancellation path, including unexpected events and disagreements. | Define who may open a case, what evidence is appropriate, human response times, appeal, visibility, retention and how any future provider dispute is handled. Existing message reports cover individual messages only. |
+| US-14 · Two-way ratings and reviews | After completion, each participant can assess the other in the context of that assignment. | Decide on review period, double-blind publication, moderation, retaliation safeguards, appeals and privacy. Never treat a score as proof of identity or qualification. |
+| Marketplace payments and net earnings | A creator can fund a task through an eligible provider and a participant can track gross, fees, pending and settled amounts. | See the [payment discussion](decisions/payment-proposal.md). Provider terms, fee economics, legal review and a separate authorization decision remain open. |
+
+## Historical sprint scope
+
+US-01 through US-13 describe the bounded journey. Follow the
+[current issue status](issue-index.md) and [Sprint 4 handoff](sprint-4-handoff.md)
+for delivered scope and carryover. **US-14 (ratings) and US-15 (suggestions) are
+deferred.** The updated submission
 on 2026-11-02 replaces US-11 terminal idempotence with rejection of duplicate
 terminal actions, consistent with the canonical contract's terminal-state conflict.
 Stack A is approved; business acceptance/contract review still precedes implementation.
@@ -10,9 +23,10 @@ See [reconciliation](contract-reconciliation.md) and [issue index](issue-index.m
 The original repo's [backlog](archive/initial-starter/backlog.md) is archived; its different IDs are mapped
 in the issue index rather than treated as additional MVP stories.
 
-The user administratively closed US-01..15 on GitHub. These stories remain the
-future product plan; closure is not a claim that their business endpoints were
-implemented in the health-only Sprint 1 application.
+US-01–15 were administratively closed in Sprint 1. The assessed Sprint 3 tag
+delivered US-01–10 and US-13. US-11 cancellation and US-12 participant
+history carry forward for review. GitHub issue closure preserves the
+administrative record.
 
 ## Epic grouping and ownership
 
@@ -30,10 +44,9 @@ later sprint planning; assignment here does not claim completed development.
 
 ## Prioritized story baseline
 
-All MVP stories remain **Backlog / not implemented**. US-14/15 are **Deferred /
-outside MVP**. Preserve administrative closure history without confusing it with
-product acceptance. Priorities and estimates are unchanged from the supplied
-submission. Dependencies are copied from its section 13.
+This table preserves the priorities, estimates and dependencies from the
+original submission. The issue index records the current implementation and
+the post-tag change to simulated milestone payments.
 
 | Story / issue | Epic | Priority | Points | Capability | Acceptance evidence | Dependencies | Planning owner |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
