@@ -1,17 +1,16 @@
 # Cuckoo documentation
 
-Start with the [final course index](submissions/final.md) for the reviewed scope, role owners, GitHub reconciliation, automated test report and technical debt.
+## Current pilot
 
-For this pilot candidate, start with [teammate setup and account review](teammate-review.md)
-and the [course readiness assessment](course-readiness.md). Review the
-[current requirements](pilot-requirements.md) and [pilot diagrams](diagrams/pilot.md)
-alongside the [verification record](pilot-verification.md).
-See the [shared identity and revision decision](decisions/ADR-005-shared-identity-and-revisions.md)
-and [future backlog](product-backlog.md) for the current boundary.
+- [Final course submission](submissions/final.md) links the reviewed scope, contributor records, test results, and technical debt. The [traceability matrix](submissions/final-traceability.md) maps requirements to tests and open criteria.
+- [Teammate walkthrough](teammate-review.md) covers local startup, invitations and the two-account workflow. [Development and Compose setup](development.md) covers the tools and verification commands. Compose runs the web app, FastAPI and PostgreSQL together.
+- [Pilot requirements](pilot-requirements.md), [architecture diagrams](diagrams/pilot.md), [OpenAPI 0.6.0](../api/openapi.yaml) and the [shared identity and revision decision](decisions/ADR-005-shared-identity-and-revisions.md) describe the current budget-only photo workflow.
+- [Course readiness](course-readiness.md), the [verification record](pilot-verification.md) and the [project backlog](product-backlog.md) record the evidence and remaining work.
 
-Start current development with the [Sprint 4 handoff](sprint-4-handoff.md)
-and [Compose setup](development.md). The
-[Sprint 3 publication record](submissions/README.md#sprint-3-final-submission-and-release-verification)
+## Earlier sprint submissions
+
+The [Sprint 4 handoff](sprint-4-handoff.md) records the work identified before the
+pilot integration. The [Sprint 3 publication record](submissions/README.md#sprint-3-final-submission-and-release-verification)
 links the assessed tag, tests and demo instructions.
 
 For Sprint 1 repository closeout, see the
@@ -38,12 +37,6 @@ the [completed checklist](sprint-1-checklist.md) points to actual final evidence
 - [Labelled system context](diagrams/system-context.svg), [accepted architecture](decisions/ADR-001-architecture.md) and [MVP boundary](decisions/ADR-002-mvp-boundary.md).
 - [Contract reconciliation](contract-reconciliation.md) and [draft API examples](api-examples.md).
 - [Branch process](branch-process.md) and [publication guidance](release/README.md).
-
-Live mode uses FastAPI and PostgreSQL for signup, profiles, tasks,
-applications, assignment, private evidence and simulated payment. The
-default Compose build uses the browser-local mock. Use the assessed tag to
-reproduce the Sprint 3 contract and `develop` for the current contract.
-[Contract reconciliation](contract-reconciliation.md)
 
 ## Historical evidence
 
