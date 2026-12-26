@@ -2,6 +2,8 @@
 
 Team 5 · 25 December 2026, Istanbul · [Source 2ad335b](https://github.com/ozgurfuruncu/SENG-CuckooApp/commit/2ad335bf08c39e29c7288d75bcfc9e17ed1cd8da) · [Actions run 51667528747](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51667528747)
 
+For the later database and UI changes, see [Sprint 4 follow-up verification](sprint-4-followup.md).
+
 All five jobs passed. The [pull request run](https://github.com/ozgurfuruncu/SENG-CuckooApp/actions/runs/51667761421) also passed on this head. This durable summary uses the push job logs. The downloadable artifacts require GitHub access and can expire.
 
 | Job | Result |

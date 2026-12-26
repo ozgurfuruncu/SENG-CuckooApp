@@ -10,17 +10,22 @@ const skillKey = (value: string) => normalizedSkill(value).toLocaleLowerCase("tr
 function Skills({ initial, onChange }: { initial: string[]; onChange?: () => void }) {
   const [items, setItems] = useState(initial);
   const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState("");
+  const suggestions = skills.filter(skill =>
+    skillKey(skill).includes(skillKey(query)) && !items.some(item => skillKey(item) === skillKey(skill))
+  );
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   function close() {
+    setQuery("");
     setError("");
     setEditing(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }
-  function add() {
+  function add(selection = query) {
     const field = input.current!;
-    const value = normalizedSkill(field.value);
+    const value = normalizedSkill(selection);
     const message =
       !value || /\p{C}/u.test(value)
         ? "Geçerli bir beceri yaz."
@@ -33,7 +38,7 @@ function Skills({ initial, onChange }: { initial: string[]; onChange?: () => voi
       field.focus();
       return;
     }
-    field.value = "";
+    setQuery("");
     setItems([...items, value]);
     onChange?.();
     if (items.length + 1 === 10) close();
@@ -75,7 +80,8 @@ function Skills({ initial, onChange }: { initial: string[]; onChange?: () => voi
           <input
             ref={input}
             autoFocus
-            list="skill-examples"
+            autoComplete="off"
+            value={query}
             aria-label="Yeni beceri"
             maxLength={40}
             placeholder="Ör. Gece çekimi"
@@ -83,6 +89,7 @@ function Skills({ initial, onChange }: { initial: string[]; onChange?: () => voi
             aria-invalid={!!error}
             aria-describedby={error ? "skill-error" : "skill-tip"}
             onChange={(e) => {
+              setQuery(e.currentTarget.value);
               setError("");
               e.currentTarget.setCustomValidity(
                 e.currentTarget.value.trim() ? "Beceriyi ekle veya vazgeç." : "",
@@ -96,17 +103,21 @@ function Skills({ initial, onChange }: { initial: string[]; onChange?: () => voi
               } else if (e.key === "Escape") close();
             }}
           />
-          <datalist id="skill-examples">
-            {skills.map((skill) => (
-              <option key={skill} value={skill} />
-            ))}
-          </datalist>
-          <button type="button" className="btn small" onClick={add}>
+          <button type="button" className="btn small" onClick={() => add()}>
             Ekle
           </button>
           <button type="button" className="btn ghost small" onClick={close}>
             Vazgeç
           </button>
+        </div>
+      )}
+      {editing && suggestions.length > 0 && (
+        <div className="skill-suggestions" role="group" aria-label="Önerilen beceriler">
+          {suggestions.map(skill => (
+            <button key={skill} type="button" onClick={() => add(skill)}>
+              <Plus size={16} aria-hidden="true" />{skill}
+            </button>
+          ))}
         </div>
       )}
       {error && (
