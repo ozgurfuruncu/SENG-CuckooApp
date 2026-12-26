@@ -11,7 +11,7 @@ For a Docker-only review, follow the [teammate walkthrough](teammate-review.md).
 The developer commands below use a separate project name and port pair.
 
 The pilot uses a single same-origin API and real database. Select an unused
-Compose project name, ports and volume. These commands use PowerShell.
+Compose project name, ports and volumes. Follow the [credential transition guide](local-database.md) before reusing existing data. Outside Compose, set `DATABASE_URL` explicitly for the API and Alembic. These commands use PowerShell.
 
 ```powershell
 $env:PILOT_PROJECT="cuckoo-local"

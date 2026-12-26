@@ -1,15 +1,15 @@
 # Cuckoo · Teammate walkthrough
 
-**Team 5 · API 0.6.0 · Before merging**
+**Team 5 · API 0.6.0 · Sprint 4 · updated pilot**
 
 Allow about 20 minutes after the first build. Run a private copy on your computer, register two people, complete a task and check how one person can use two roles. Prepare invented names, sample email addresses and three small JPEG or PNG pictures of a model car you own. Keep faces, plates and personal details out of frame. The exercise needs no email delivery or payment service.
 
 ## 1. Open the right copy
 
-1. Use the exact review commit once the branch is published, or extract a current candidate archive into a new folder. A normal checkout of the earlier `develop`, `main` or `sprint-3` version runs a different workflow. Do not copy an archive over your Git checkout.
+1. Use [`a50b519`](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/a50b5191334b61895b37d4c0c908503edb1d4e64) or the review branch containing these changes. The [published snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/sprint-4) predates the skill suggestions, photo tiles and credential transition. Use a fresh folder.
 2. Open the project folder in VS Code and open a terminal. You should see `docker-compose.yml`, `backend/migrations/versions/0012_revisions.py` and `frontend/src/pilot/ProfileDetails.tsx`. An archive has no Git history. Make eventual commits from a real branch.
 3. Start Docker Desktop with **Linux containers** or use Docker Engine and the Compose plugin. Verify `docker version` shows a server and `docker compose version` works. You need internet access for the first build. No host installation of Node, Python or PostgreSQL is needed.
-4. Use a fresh terminal with no old Cuckoo environment overrides. Keep the same terminal and folder for the commands below. Use a fresh Compose project name if you have previously used `cuckoo-course-review` for data you need. Replace that name in every command. Startup applies database migrations automatically.
+4. Use a fresh terminal with no old Cuckoo environment overrides. Keep the same terminal and folder for the commands below. Use a fresh Compose project name if you have previously used `cuckoo-course-review` for data you need. Replace that name in every command. Startup applies database migrations automatically. Before reusing an older database, back it up and follow the [credential transition guide](local-database.md).
 
 ## 2. Start the app
 
@@ -27,7 +27,7 @@ Open [Cuckoo](http://127.0.0.1:5173) and [health](http://127.0.0.1:5173/api/v1/h
 docker compose -f docker-compose.yml -p cuckoo-course-review ps -a
 ```
 
-Expect `db`, `backend` and `frontend` to be healthy. The one-time `migrate` container should show **Exited (0)**. The separate `docker-compose.production.yml` needs HTTPS, certificates and secrets. Leave it out of this review.
+Expect `db`, `backend` and `frontend` to be healthy. The one-time `credentials` and `migrate` containers should show **Exited (0)**. The separate `docker-compose.production.yml` needs HTTPS, certificates and secrets. Leave it out of this review.
 
 **If 5173 or 8000 is busy**, set these in PowerShell before running the same startup command.
 
@@ -66,7 +66,7 @@ Each command prints a **single-use link**. Nothing is emailed. An invitation is 
 - On **Giriş yap** at `/signin`, choose **Görev alan** for A with A's correct credentials before adding that profile. Expect a message that this profile has not been registered. Choose **Görev veren** and use the same credentials to sign in successfully. A protected link can return you to the requested page if the selected role can use it.
 - In A, open `/tasks` and follow **Görev alan profili oluştur**. With no introduction saved, A must first use **Profilimi tamamla**. Write “İlanlarım için düzenli olarak ürün fotoğrafları arıyorum.” under **Kısa tanıtım** and click **Profili kaydet**. Now follow **Görev alan profili oluştur** on the profile page. Verify the existing name, city and email appear without asking for them again. There is no new password or invitation. Leave the optional taker details blank and choose **Profili oluştur**.
 - Under **Hesabım → Profilim**, check that A's taker **Hakkımda** starts blank. Change A's first name or add a harmless sample photo, then save. Switch back with **Hesabım → Görev veren olarak devam et**. Confirm the updated name and picture, the original creator introduction and Ankara as the shared city. The other tabs should follow the active role.
-- In B, verify direct taker signup works without a creator profile. Open **Hesabım → Profilim**. Fill **Hakkımda** with “Doğal ışıkta araç çekimleri yapıyorum.”, select **Meslek** and choose **Beceri ekle**. Enter “İç çekim” and press **Ekle**. Try “iç çekim” to check duplicate rejection. Replace that draft with “Kadraj” and press Enter. Remove the “İç çekim” chip. Choose **Araç dış görünümü** under **İlgilendiğim görevler** and save. Reopen the page and check the selections persisted.
+- In B, verify direct taker signup works without a creator profile. Open **Hesabım → Profilim**. Fill **Hakkımda** with “Doğal ışıkta araç çekimleri yapıyorum.”, select **Meslek** and choose **Beceri ekle**. Enter “İç çekim” and press **Ekle**. Try “iç çekim” to check duplicate rejection. Replace the draft with `kad` and choose **Kadraj** from the filtered suggestions. Check that it disappears from the list. Remove its chip, check that the suggestion returns and select it again. Remove the “İç çekim” chip. Choose **Araç dış görünümü** under **İlgilendiğim görevler** and save. Reopen the page and check the selections persisted.
 - Each browser session uses a server-managed cookie. Active use renews the 30-minute idle window up to an eight-hour lifetime. Signing out ends the current session. Resetting the password ends all sessions for that email.
 
 If you are testing a restored database with different personal details on the two roles, use **Ortak bilgilerini seç** in **Profilim**. Preview both options before choosing **İki profilde de kullan**. The chosen details replace the old personal values across the account. Confirm existing assignments, role-specific details and task history remain available. New registrations skip this step.
@@ -79,10 +79,12 @@ If you are testing a restored database with different personal details on the tw
 | B applies | Filter by Ankara, vehicle category and a budget range of 700–800 ₺. Open the listing, enter a brief note, choose **Başvur** and open **Başvurularım**. | **Bekliyor**. Private instructions and messages are unavailable. A can no longer edit or delete. |
 | A selects | Open **Görevlerim**. The default order is **Son hareketlere göre**. Open the listing and click **Profili görüntüle** for B. Verify the introduction, profession, “Kadraj” and task preference. Click **Kapat**, choose **Görevli olarak seç**, then confirm. Send a short message from **Mesajları aç**. | The profile omits B's email. B sees **Kabul edildi** and can open the task, see the private instruction and reply. Allow a few seconds for updates. |
 | B coordinates | Open **Mesajlar**. Check the participant photo or placeholder, task category, city, amount and status. **Görev ayrıntıları** opens the listing. Return to the inbox and select the title to enter the thread. Reply. On an incoming message open **Bildir** and cancel the dialog. | The title inside the thread links back to the task. Only received messages offer reporting. No report should be filed by cancelling. |
-| B delivers | In **Başvurularım**, choose **Göreve git**, attach two small JPEG or PNG photos, enter “Ön ve yan açıdan çekildi.”, confirm permission and choose **Teslim et**. | A can inspect the evidence. After first submission A cannot cancel. |
+| B delivers | In **Başvurularım**, choose **Göreve git**, use **Fotoğraf ekle** to select two small JPEG or PNG photos together. Check both previews, remove one and add it back separately. Confirm the counter reads **2/5**. Then enter “Ön ve yan açıdan çekildi.”, confirm permission and choose **Teslim et**. | A can inspect the evidence. After first submission A cannot cancel. |
 | A requests a correction | Try **Düzeltme iste** without feedback. Enter “Sağ yan görünümü de ekler misin?” in **İnceleme notu** and try again. | The first attempt requires feedback. B sees the request with the previous notes and both photos selected. |
-| B edits the delivery | Leave both photos selected. Use **Yeni fotoğraf ekle** to add the third picture. Update **Teslim notu**, confirm permission and choose **Düzeltmeleri gönder**. | Both participants see **Sürüm 2** with three photos. **Teslim geçmişi** shows the original two photos, note and correction request. For a notes-only change, keep all checks and add no files. |
+| B edits the delivery | Uncheck and reselect a retained photo. Check the counter returns to **2/5**. Use **Fotoğraf ekle** to add the third picture. Update **Teslim notu**, confirm permission and choose **Düzeltmeleri gönder**. | Both participants see **Sürüm 2** with three photos. **Teslim geçmişi** shows the original two photos, note and correction request. For a notes-only change, keep all checks and add no files. |
 | A approves | Select **Teslimi onayla** and cancel once. Reopen the dialog and choose **Onayla ve tamamla**. Wait for **Görev başarıyla tamamlandı** and click **Tamam**. | Cancelling leaves the task in review. After approval both see completion and the conversation becomes read-only. No payment is collected or released. |
+
+Each photo must be a nonempty JPEG or PNG up to 10 MB. Retained photos count toward the five-photo limit. A batch that exceeds the remaining slots should leave earlier previews intact.
 
 **Check ordering and management on separate listings.** Have A publish a product and then a storefront photo task with permission. Before any application, A can edit or permanently delete a task with confirmation. Let B apply to the older product task. Reopen **Görevlerim** and check it now appears first. B can withdraw from **Başvurularım**. Editing and deletion must stay locked after withdrawal. A can cancel with a visible reason until the first submission, including after selection. Switching A to the taker profile must never allow A to apply to A's own listing.
 
@@ -102,7 +104,7 @@ Stop the exercise with the following command.
 docker compose -f docker-compose.yml -p cuckoo-course-review down
 ```
 
-The named database volume remains. Restart with step 2 using the same project name. Sign in with the credentials you already created and verify the completed task remains. To repeat with an empty database, pick a new project name. Never add `--volumes` to a project containing data you need.
+Keep all three project volumes together (`bootstrap_pgdata`, `local_owner` and `local_runtime`). Restart with step 2 using the same project name. Sign in with the credentials you already created and verify the completed task remains. To repeat with an empty database, pick a new project name. Never add `--volumes` to a project containing data you need.
 
 ## Troubleshooting and feedback
 

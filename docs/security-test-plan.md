@@ -8,23 +8,11 @@ That issue is closed. Use it for historical context. Confirm the test scope with
 Jumanah and Emmanuel before implementation. Track a distinct CI rollout separately
 if the team adopts it. No reviewer approval or change to required checks is implied.
 
-## First priority before external use
+## Local credentials and remaining checks
 
-The [SonarQube report](evidence/final-sonar.md) at 2ad335b records two
-S6698 findings for local database credentials. Its first quality gate evaluated
-zero conditions. Emir and Emmanuel should verify both findings against the
-candidate and record the disposition of each. Keep local data synthetic.
+The [baseline](evidence/final-sonar.md) recorded two `secrets:S6698` findings at `2ad335b`. The [Sprint 4 rescan](evidence/sprint-4-followup.md) at `a50b519` marks both fixed. [Database configuration](../backend/app/foundation/database.py) requires explicit credentials. [Local Compose](../docker-compose.yml) generates separate owner and runtime secrets and starts the application after migration.
 
-1. Review the [application fallback](../backend/app/foundation/database.py#L9)
-   and [local Compose configuration](../docker-compose.yml#L20) together.
-   Plan for a project-specific credential and preserve one-command local startup.
-2. In isolated Compose projects, verify startup on an empty volume and on a
-   disposable populated volume. Confirm a synthetic record survives restart.
-   Document the transition for existing volumes before changing defaults.
-3. Verify the application fails safely without required credentials, migration
-   precedes API readiness and the runtime role has only necessary privileges.
-   Keep production secrets separate. Record outcomes without credentials or URLs
-   containing passwords. Recheck both findings before claiming closure.
+Use synthetic data and the [transition guide](local-database.md) for existing volumes. Check fresh startup, missing credentials, restricted privileges, migration and persistence when changing this setup. Keep production secrets separate and keep passwords and connection URLs out of test records.
 
 ## Private message test design
 
@@ -70,7 +58,7 @@ through a reviewed PR. Preserve existing tests and branch protections.
 
 ## Local verification record
 
-Tested the combined code at `8727bd9` against base `42b4cef`. The local
+Emir tested the combined code at `8727bd9` against base `42b4cef`. The [merged tree](https://github.com/ozgurfuruncu/SENG-CuckooApp/tree/a50b5191334b61895b37d4c0c908503edb1d4e64) differs from that local test revision only by the addition of this plan. The local
 credential change in `ccef722` removes the fallback and separates the application
 role from the migration owner. See the [transition guide](local-database.md).
 An isolated database created with the old Compose configuration retained the
@@ -92,5 +80,4 @@ Both coverage measurements used the same test suite checkout.
 | Browser | `node node_modules/playwright/cli.js test --config playwright.acceptance.config.ts --reporter=list --workers=1` in frontend | 16 passed in Chrome on desktop and mobile viewports, including accessibility, profile suggestions (#2), evidence and revisions (#8, #9) |
 
 The backend emitted warnings for Starlette TestClient using httpx and a Pydantic
-identitySource alias. Neither warning was addressed here. No SonarQube rescan
-or human review is claimed. The proposed message and scanner work remains open.
+identitySource alias. Neither warning was addressed here. The [later checks and reviews](evidence/sprint-4-followup.md) are separate from this local run. The proposed message tests and CI scanner rollout remain open.
