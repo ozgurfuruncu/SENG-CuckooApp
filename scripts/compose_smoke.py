@@ -41,7 +41,14 @@ if __name__ == "__main__":
         run("config", "--quiet")
         run("up", "--build", "--wait", "--wait-timeout", "180")
         check_http()
-        run("exec", "-T", "backend", "alembic", "upgrade", "head")
+        run("run", "--rm", "--no-deps", "migrate")
+        assert scalar("SELECT rolsuper FROM pg_roles WHERE rolname = 'cuckoo_app'") == "f"
+        assert scalar("SELECT has_table_privilege('cuckoo_app', 'alembic_version', 'UPDATE')") == "f"
+        run("exec", "-T", "backend", "python", "-c",
+            "from app.foundation.database import create_database_engine; "
+            "from pathlib import Path; assert not Path('/owner/password').exists(); "
+            "db = create_database_engine().connect(); "
+            "assert db.exec_driver_sql('SELECT current_user').scalar() == 'cuckoo_app'")
         assert scalar("SELECT version_num FROM alembic_version") == "0012_revisions"
         # Test-only table in this explicit isolated project; no production/legacy DB.
         scalar("CREATE TABLE IF NOT EXISTS bootstrap_smoke_probe (id text PRIMARY KEY)")

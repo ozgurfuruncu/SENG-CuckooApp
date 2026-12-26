@@ -1,13 +1,35 @@
 name: cuckoo-bootstrap
 services:
+  credentials:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        for dir in /owner /runtime; do
+          if [ ! -e "$$dir/password" ]; then
+            head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$$dir/new"
+            test "$$(wc -c < "$$dir/new")" -eq 64
+            chown postgres:10001 "$$dir/new"
+            chmod 440 "$$dir/new"
+            mv "$$dir/new" "$$dir/password"
+          fi
+        done
+    volumes:
+      - local_owner:/owner
+      - local_runtime:/runtime
   db:
     image: postgres:16-alpine
+    depends_on:
+      credentials:
+        condition: service_completed_successfully
     environment:
       POSTGRES_USER: cuckoo
-      POSTGRES_PASSWORD: ${BOOTSTRAP_POSTGRES_PASSWORD:-cuckoo-local-only}
+      POSTGRES_PASSWORD_FILE: /owner/password
       POSTGRES_DB: cuckoo
     volumes:
       - bootstrap_pgdata:/var/lib/postgresql/data
+      - local_owner:/owner:ro
     healthcheck:
       test: [CMD-SHELL, pg_isready -U cuckoo -d cuckoo]
       interval: 2s
@@ -15,16 +37,21 @@ services:
       retries: 30
   migrate:
     build: ./backend
-    command: [alembic, upgrade, head]
+    command: [python, migrate.py]
+    volumes:
+      - local_owner:/owner:ro
+      - local_runtime:/runtime:ro
     environment:
-      DATABASE_URL: &db_url postgresql+psycopg://cuckoo:${BOOTSTRAP_POSTGRES_PASSWORD:-cuckoo-local-only}@db:5432/cuckoo
+      CUCKOO_ENV: development
     depends_on:
       db:
         condition: service_healthy
   backend:
     build: ./backend
+    volumes:
+      - local_runtime:/runtime:ro
     environment:
-      DATABASE_URL: *db_url
+      CUCKOO_LOCAL_APP_PASSWORD_FILE: /runtime/password
       CUCKOO_ENV: development
       CUCKOO_ORIGIN: ${CUCKOO_ORIGIN:-http://127.0.0.1:${BOOTSTRAP_WEB_PORT:-5173}}
     ports:
@@ -51,3 +78,5 @@ services:
       retries: 30
 volumes:
   bootstrap_pgdata:
+  local_owner:
+  local_runtime:

@@ -37,6 +37,10 @@ The [assessed Sprint 3 snapshot](https://github.com/ozgurfuruncu/SENG-CuckooApp/
 
 ## Run the pilot locally
 
+Compose generates independent owner and application passwords in two private
+project volumes. For an existing local database, follow the
+[one-time credential transition](docs/local-database.md) before upgrading.
+
 Use Docker Desktop with the Linux engine. Choose a fresh project name and free
 ports. Never point a rehearsal at a valued development or production database.
 The application migrates the selected database automatically.
